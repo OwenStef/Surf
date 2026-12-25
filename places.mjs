@@ -8,13 +8,21 @@ Ocean Beach, San Francisco|37.7550|-122.5150|37.75,-122.62|265|180-330|1|9414275
 Cowells, Santa Cruz|36.9615|-122.0245|36.90,-122.05|165|160-310|0.45|9413745|46236,46092,46042|MTR/CAZ529|S|low
 Malibu Surfrider|34.0345|-118.6780|33.86,-118.68|160|150-285|0.6|9410840|46268,46221,46025|LOX/CAZ362|S|mid
 Huntington Beach Pier|33.6550|-118.0050|33.60,-118.06|215|160-290|0.8|9410580|46253,46256,46222|SGX/CAZ552|S|mid
-Pacific Beach, San Diego|32.7960|-117.2580|32.80,-117.34|265|180-310|0.75|9410230|46254,46266,46225|SGX/CAZ043|W|mid`,
+Oceanside Pier|33.1940|-117.3860|33.17,-117.46|240|180-310|0.75|9410230|46224,46275,46266|SGX/CAZ043|W|mid`,
 };
 
 // Cams: spot id | type | YouTube video id, Windy webcam id, image address or page address | owner | owner's page | what it shows | date checked
 // Types: youtube (plays in the page), windy (plays in the page, needs WINDY_API_KEY), image (a still), link (opens the owner's site).
 // Only list a cam after watching it. A spot with no line shows the nearest spot's cam, labeled with its distance.
-const CAMS = ``;
+const CAMS = `
+ocean-beach-san-francisco|youtube|N3irgVz1MB0|Josh The Non Alcoholic|https://www.youtube.com/@JoshTheNonAlcoholic/live|Live video of Kelly's Cove, the north end of Ocean Beach|2026-12-25
+cowells-santa-cruz|image|https://cmgp-coastcam.s3-us-west-2.amazonaws.com/cameras/dreaminn/latest/c1_snap.jpg|US Geological Survey|https://www.usgs.gov/media/webcams/santa-cruz-cowells-beach|Photo of Cowells and the wharf, every 30 minutes in daylight|2026-12-25
+cowells-santa-cruz|image|https://cmgp-coastcam.s3-us-west-2.amazonaws.com/cameras/dreaminn/latest/c2_snap.jpg|US Geological Survey|https://www.usgs.gov/media/webcams/santa-cruz-cowells-beach|Photo from Cowells toward Steamer Lane, every 30 minutes in daylight|2026-12-25
+malibu-surfrider|link||HDOnTap|https://hdontap.com/stream/190972/malibu-point-live-surf-cam/about|Live video of Malibu Point, on the owner's site only|2026-12-25
+malibu-surfrider|youtube|E0TZTmTK-Ws|LA Times Studios|https://www.youtube.com/@LATimesStudios/streams|Live video of a Malibu beach about 1 mile east of Surfrider|2026-12-25
+huntington-beach-pier|youtube|mhQjsLBfOoY|City of Huntington Beach|https://www.youtube.com/@cityofhb/streams|Live video from Huntington Beach Pier|2026-12-25
+oceanside-pier|youtube|cvP_F-c2Upw|San Diego Web Cam|https://www.youtube.com/@SanDiegoWebCam/streams|Live video of Oceanside Pier and beach|2026-12-25
+`;
 
 // Wave models, by Open-Meteo name.
 export const MODELS = [
