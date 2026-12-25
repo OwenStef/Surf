@@ -2,14 +2,15 @@
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { gzipSync } from 'node:zlib';
 import { REGIONS, MODELS, WINDS } from '../places.mjs';
-const LIMIT = 4600, dir = new URL('./data/', import.meta.url), wait = ms => new Promise(r => setTimeout(r, ms));
+const LIMIT = 3200, dir = new URL('./data/', import.meta.url), wait = ms => new Promise(r => setTimeout(r, ms));
 await mkdir(dir, { recursive: true });
 let used = 0;
 async function ask(host, q, cost) {
   if (used + cost > LIMIT) throw new Error('call budget reached');
   for (let i = 0; i < 4; i++) {
     used += cost;
-    const r = await fetch(`https://${host}?` + new URLSearchParams(q)), t = await r.text();
+    let r, t;
+    try { r = await fetch(`https://${host}?` + new URLSearchParams(q), { signal: AbortSignal.timeout(120000) }); t = await r.text(); } catch (e) { console.log(e.message, e.cause?.message); await wait(10000); continue; }
     await wait(cost * 130); // 600 calls a minute at most
     if (r.ok) return JSON.parse(t);
     console.log(r.status, t.slice(0, 200));
@@ -25,13 +26,14 @@ const W = ['wave_height', 'wave_peak_period', 'wave_period', 'wave_direction'], 
 const recent = ['2026-11-10', '2026-12-24'], past = ['2025-01-01', '2025-12-31'];
 try {
   // The surf spots first: every input of the surf formula for the days the Weather Service still serves.
-  const S = REGIONS.flatMap(g => g.spots), vars = ['wave_height', 'wave_peak_period', 'wave_direction', 'swell_wave_height', 'swell_wave_period', 'swell_wave_peak_period', 'swell_wave_direction', 'secondary_swell_wave_height', 'secondary_swell_wave_period', 'secondary_swell_wave_direction', 'wind_wave_height', 'wind_wave_period', 'wind_wave_direction'], spots = {};
-  for (let i = 0; i < S.length; i += 15) {
-    const b = S.slice(i, i + 15), j = await ask('marine-api.open-meteo.com/v1/marine', { latitude: b.map(s => s.off[0]).join(), longitude: b.map(s => s.off[1]).join(), hourly: vars.join(), models: MODELS.map(m => m.id).join(), timezone: 'GMT', start_date: '2026-12-17', end_date: '2026-12-26', cell_selection: 'sea' }, b.length * 5.2);
+  const none = 'SEW GYX OKX PHI AKQ MHX ILM CHS HGX', S = REGIONS.flatMap(g => g.spots).filter(s => !none.includes(s.office)), // offices with no surf forecast to compare with
+     vars = ['wave_height', 'wave_peak_period', 'wave_direction', 'swell_wave_height', 'swell_wave_period', 'swell_wave_peak_period', 'swell_wave_direction', 'secondary_swell_wave_height', 'secondary_swell_wave_period', 'secondary_swell_wave_direction', 'wind_wave_height', 'wind_wave_period', 'wind_wave_direction'], spots = {};
+  for (let i = 0; i < S.length; i += 10) {
+    const b = S.slice(i, i + 10), j = await ask('marine-api.open-meteo.com/v1/marine', { latitude: b.map(s => s.off[0]).join(), longitude: b.map(s => s.off[1]).join(), hourly: vars.join(), models: MODELS.map(m => m.id).join(), timezone: 'GMT', start_date: recent[0], end_date: recent[1], cell_selection: 'sea' }, b.length * 5.2 * 45 / 14);
     b.forEach((s, k) => spots[s.id] = j[k].hourly);
   }
-  await save('spots', spots);
-  for (const [name, [a, z], step, days] of [['recent', recent, 1, 45], ['past', past, 3, 365]]) {
+  await save('spots', spots); console.log('spots', Math.round(used));
+  for (const [name, [a, z], step, days] of [['recent', recent, 1, 45]]) {
     const waves = {}, winds = {};
     for (let i = 0; i < ids.length; i += 8) {
       const b = ids.slice(i, i + 8), at = { latitude: b.map(x => buoys[x][0]).join(), longitude: b.map(x => buoys[x][1]).join(), timezone: 'GMT', start_date: a, end_date: z };
