@@ -30,7 +30,7 @@ test('hours are placed by their label when clocks change', () => {
   const start = Date.UTC(2027, 2, 14), p = e.pick({ time: ['2027-03-14T00:00', '2027-03-14T01:00', '2027-03-14T03:00'], x_m: [1, 2, 3] }, 'm', ['x'], start);
   assert.deepEqual(p.x.slice(0, 5), [1, 2, null, 3, null]);
 });
-test('tide curve passes through highs and lows', () => { const t = [[0, 0, 'L'], [360, 6, 'H'], [720, 1, 'L']]; assert.equal(e.tideAt(t, 180), 3); assert.equal(e.tideAt(t, 360), 6); assert.equal(e.tideAt(t, 900), null); });
+test('tide curve passes through highs and lows', () => { const t = [[0, 0, 'L'], [360, 6, 'H'], [720, 1, 'L']]; near(e.tideAt(t, 180), 3, 1e-9); assert.equal(e.tideAt(t, 360), 6); assert.equal(e.tideAt(t, 900), null); });
 test('best window stays in daylight and after now', () => {
   const s = Array(24).fill(.5); s[3] = 1; s[4] = 1; s[9] = .9; s[10] = .9;
   const b = e.bestWindow(s, 0, [7 * 60 + 20, 17 * 60]); assert.ok(b.from <= 9 && b.to >= 11 && b.from >= 8);

@@ -8,7 +8,7 @@ Ocean Beach, San Francisco|37.7550|-122.5150|37.75,-122.62|265|180-330|1|9414275
 Cowells, Santa Cruz|36.9615|-122.0245|36.90,-122.05|165|160-310|0.45|9413745|46236,46092,46042|MTR/CAZ529|S|low
 Malibu Surfrider|34.0345|-118.6780|33.86,-118.68|160|150-285|0.6|9410840|46268,46221,46025|LOX/CAZ362|S|mid
 Huntington Beach Pier|33.6550|-118.0050|33.60,-118.06|215|160-290|0.8|9410580|46253,46256,46222|SGX/CAZ552|S|mid
-Pacific Beach, San Diego|32.7960|-117.2580|32.80,-117.34|265|180-310|0.9|9410230|46254,46266,46225|SGX/CAZ043|W|mid`,
+Pacific Beach, San Diego|32.7960|-117.2580|32.80,-117.34|265|180-310|0.75|9410230|46254,46266,46225|SGX/CAZ043|W|mid`,
 };
 
 // Cams: spot id | type | YouTube video id, Windy webcam id, image address or page address | owner | owner's page | what it shows | date checked

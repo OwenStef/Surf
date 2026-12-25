@@ -309,7 +309,9 @@ export async function build(region, log = () => {}, now = Date.now()) {
       h.score.push(ft == null || mph == null ? null : round(sizeScore(ft) * windScore(mph, windKind(mph, from, s.faces)) * tideScore(level, s.best), 2));
     }
     const cams = s.cams.map(c => c.type !== 'windy' ? c : P?.[c.ref]?.play ? { ...c, play: P[c.ref].play, page: P[c.ref].page || c.page } : { ...c, type: 'link' });
-    return { id: s.id, name: s.name, lat: s.lat, lon: s.lon, faces: s.faces, window: s.window, exposure: s.exposure, bestTide: s.best, zone: s.zone, buoys: s.buoys, tide: s.tide, cams,
+    // A spot with no cam borrows the nearest one that needs no lookup.
+    const near = cams.length ? null : REGIONS.flatMap(g => g.spots).flatMap(o => o.cams.filter(c => c.type !== 'windy' && c.type !== 'link').map(cam => ({ name: o.name, miles: Math.round(miles(s, o)), cam }))).sort((a, b) => a.miles - b.miles)[0] || null;
+    return { id: s.id, nearCam: near, name: s.name, lat: s.lat, lon: s.lon, faces: s.faces, window: s.window, exposure: s.exposure, bestTide: s.best, zone: s.zone, buoys: s.buoys, tide: s.tide, cams,
       sun: suns[k], hours: h, days: daily(h.surf, suns[k]), models: Object.fromEntries(perModel.map(m => [m.id, daily(m.hours.map(x => x.ft), suns[k])])),
       best: suns[k].map((x, d) => bestWindow(h.score, d, x, nowHour)), srf: F?.[s.id] || null };
   });

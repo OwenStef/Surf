@@ -1,0 +1,16 @@
+name: List webcams near each spot
+on:
+  workflow_dispatch:
+  push:
+    branches: [claude/project-thread-umg7q1]
+permissions:
+  contents: read
+jobs:
+  list:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - run: node find-cams.mjs
+        env:
+          WINDY_API_KEY: ${{ secrets.WINDY_API_KEY }}

@@ -1,0 +1,66 @@
+name: Refresh forecasts
+on:
+  schedule:
+    - cron: '23 1,7,13,19 * * *' # full refresh, about 6 of Open-Meteo's 10,000 free daily calls per spot
+    - cron: '53 * * * *' # buoy readings only, no Open-Meteo calls
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: false
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - run: node --test
+      - id: pages
+        uses: actions/configure-pages@v6
+      - name: Start from the forecasts already online
+        env:
+          SITE: ${{ steps.pages.outputs.base_url }}
+        run: |
+          mkdir -p public/data
+          for id in $(node -e "import('./places.mjs').then(m => console.log(m.REGIONS.map(g => g.id).join(' ')))"); do
+            curl -fsS --max-time 30 -o "public/data/$id.json" "$SITE/data/$id.json" || rm -f "public/data/$id.json"
+          done
+      - name: Fetch new forecasts
+        # A region that fails keeps its last forecast. A push refetches everything only when the spots or the math changed.
+        env:
+          WINDY_API_KEY: ${{ secrets.WINDY_API_KEY }}
+          SCHEDULE: ${{ github.event.schedule }}
+        run: |
+          want=""
+          if [ "$SCHEDULE" = "53 * * * *" ]; then
+            want="--buoys"
+          elif [ "$GITHUB_EVENT_NAME" = push ] && git rev-parse -q --verify HEAD~1 >/dev/null && git diff --quiet HEAD~1 -- places.mjs engine.mjs fetch.mjs; then
+            want=none
+            for id in $(node -e "import('./places.mjs').then(m => console.log(m.REGIONS.map(g => g.id).join(' ')))"); do
+              [ -s "public/data/$id.json" ] || want="$want $id"
+            done
+          fi
+          node fetch.mjs $want || ls public/data/*.json | grep -qv regions.json
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: public
+  deploy: # a separate job, because the upload is not always visible to the job that made it
+    needs: refresh
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - id: deploy
+        uses: actions/deploy-pages@v5
