@@ -175,7 +175,9 @@ export function readSRF(text, zone, faces, issued, day0) {
     if (!height) continue;
     const sides = [...height.matchAll(/(\w+)(?:[- ]Facing Beaches ?-+| Coast\.{2,}) ?(.*?)(?=\w+[- ]Facing Beaches ?-|\w+ Coast\.\.|$)/gi)];
     const off = s => apart(SIDES[s[1].toLowerCase()] ?? 270, faces); // the listed side nearest the way the beach faces
-    if (sides.length) height = sides.sort((a, b) => off(a) - off(b))[0][2].trim();
+    const top = s => Math.max(...(s[2].match(/\d+/g) || [0]).map(Number)), best = Math.min(...sides.map(off));
+    // A west-facing beach sits about halfway between "Northwest" and "Southwest" and catches both, so near-ties take the bigger surf.
+    if (sides.length) height = sides.filter(x => off(x) <= best + 15).sort((a, b) => top(b) - top(a))[0][2].trim();
     const nums = [...height.replace(/\b(local )?(sets|up) (up )?to .*?(feet|foot|ft)\.?/gi, '').matchAll(/(\d+)(?: ?(?:to|-) ?(\d+))? ?(?:feet|foot|ft)/gi)].flatMap(m => m[2] ? [+m[1], +m[2]] : /less|under|below/i.test(height) ? [0, +m[1]] : [+m[1]]);
     const [a, b] = name.split(' THROUGH ').map(dayOf);
     periods.push({ name: name[0] + name.slice(1).toLowerCase(), text: height, lo: nums.length ? Math.min(...nums) : null, hi: nums.length ? Math.max(...nums) : null,

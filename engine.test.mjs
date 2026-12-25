@@ -88,3 +88,7 @@ test('regions refresh when due, or when their spots change', () => {
   const g = e.REGIONS[0], now = Date.now(), old = { sig: e.signature(g), made: new Date(now - 36e5).toISOString() };
   assert.equal(e.due(g, old, now), false); assert.equal(e.due(g, { ...old, sig: 'x' }, now), true); assert.equal(e.due(g, old, now + g.every * 36e5), true); assert.equal(e.due(g, null), true);
 });
+test('a west-facing beach between two listed sides takes the bigger surf', () => {
+  const t = 'CAZ509-250600-\n\n.TODAY...\nSurf Height...................Northwest Facing Beaches - 8 to 12 feet.\n                              Southwest Facing Beaches - 3 to 5 feet.\n\n$$', at = Date.UTC(2026, 11, 24);
+  for (const [faces, hi] of [[268, 12], [270, 12], [300, 12], [200, 5]]) assert.equal(e.readSRF(t, 'CAZ509', faces, at + 8 * 3600e3, at)[0].hi, hi);
+});
