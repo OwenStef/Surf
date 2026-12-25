@@ -60,10 +60,10 @@ Surf Height...................West Facing Beaches - 13 to 17 feet.
 Surf Height...................1 foot or less.
 $$`;
 test('surf zone forecast', () => {
-  const d = Date.UTC(2026, 11, 25), a = e.readSRF(SRF, 'CAZ364', 'S', d + 2 * 36e5, d);
+  const d = Date.UTC(2026, 11, 25), a = e.readSRF(SRF, 'CAZ364', 180, d + 2 * 36e5, d);
   assert.deepEqual(a.map(p => [p.lo, p.hi, p.from, p.to, p.rip]), [[1, 6, 0, 0, 'High'], [4, 6, 1, 1, null]]); assert.equal(a[0].water, '64 to 70');
-  const b = e.readSRF(SRF, 'CAZ529', 'S', d, d); assert.deepEqual([b[0].lo, b[0].hi], [6, 10]); assert.deepEqual([b[1].lo, b[1].hi, b[1].from, b[1].to], [0, 1, 0, 2]);
-  assert.equal(e.readSRF(SRF, 'CAZ529', 'W', d, d)[0].hi, 17); assert.equal(e.readSRF(SRF, 'CAZ999', 'S', d, d), null);
+  const b = e.readSRF(SRF, 'CAZ529', 170, d, d); assert.deepEqual([b[0].lo, b[0].hi], [6, 10]); assert.deepEqual([b[1].lo, b[1].hi, b[1].from, b[1].to], [0, 1, 0, 2]);
+  assert.equal(e.readSRF(SRF, 'CAZ529', 265, d, d)[0].hi, 17); assert.equal(e.readSRF(SRF, 'CAZ999', 170, d, d), null);
   assert.deepEqual(e.zoneList('CAZ340>342-346-252315-'), ['CAZ340', 'CAZ341', 'CAZ342', 'CAZ346']);
 });
 test('buoys skip missing readings', () => {

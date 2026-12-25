@@ -156,7 +156,8 @@ export function zoneList(head) { // "CAZ362-364-252315-" or "CAZ340>346-..." to 
   return out;
 }
 // Surf zone forecast for one zone. day0 = local midnight today as wall time, issued = wall time.
-export function readSRF(text, zone, side, issued, day0) {
+const SIDES = { north: 0, northeast: 45, east: 90, southeast: 135, south: 180, southwest: 225, west: 270, northwest: 315 };
+export function readSRF(text, zone, faces, issued, day0) {
   const block = text.split('$$').find(b => zoneList((b.match(/^[A-Z]{2}Z\d{3}[-\d>A-Z\n]*?\d{6}-/m) || [''])[0]).includes(zone));
   if (!block) return null;
   const periods = [];
@@ -167,7 +168,8 @@ export function readSRF(text, zone, side, issued, day0) {
     let height = field('Surf Height');
     if (!height) continue;
     const sides = [...height.matchAll(/(\w+)[- ]Facing Beaches ?-+ ?(.*?)(?=\w+[- ]Facing Beaches ?-|$)/gi)];
-    if (sides.length) height = (sides.find(s => s[1][0].toUpperCase() === side) || sides[0])[2].trim();
+    const off = s => apart(SIDES[s[1].toLowerCase()] ?? 270, faces); // the listed side nearest the way the beach faces
+    if (sides.length) height = sides.sort((a, b) => off(a) - off(b))[0][2].trim();
     const nums = [...height.replace(/\b(local )?(sets|up) (up )?to .*?(feet|foot|ft)\.?/gi, '').matchAll(/(\d+)(?: ?(?:to|-) ?(\d+))? ?(?:feet|foot|ft)/gi)].flatMap(m => m[2] ? [+m[1], +m[2]] : /less|under|below/i.test(height) ? [0, +m[1]] : [+m[1]]);
     const back = new Date(issued).getUTCDay(), base = Math.floor(issued / DAY) - Math.floor(day0 / DAY);
     const dayOf = s => { const w = WEEK.findIndex(d => s.includes(d)); return base + (w < 0 ? 0 : (w - back + 7) % 7); };
@@ -266,7 +268,7 @@ export async function build(region, log = () => {}, now = Date.now()) {
       try {
         const l = await get('https://api.weather.gov/products/types/SRF/locations/' + o), p = await get('https://api.weather.gov/products/' + l['@graph'][0].id);
         for (const s of spots.filter(x => x.office === o)) {
-          const periods = readSRF(p.productText, s.zone, s.side, wall(Date.parse(p.issuanceTime), tz), start)?.filter(x => x.to >= 0);
+          const periods = readSRF(p.productText, s.zone, s.faces, wall(Date.parse(p.issuanceTime), tz), start)?.filter(x => x.to >= 0);
           if (periods?.length) out[s.id] = { office: o, issued: p.issuanceTime, periods }; else log(`Surf zone forecast: nothing current for ${s.name}`);
         }
       } catch (e) { log(`Surf zone forecast ${o}: ${e.message}`); }
@@ -275,7 +277,7 @@ export async function build(region, log = () => {}, now = Date.now()) {
     return out;
   });
   const alerts = attempt('alerts', 'Weather alerts', 'National Weather Service', 'https://www.weather.gov/', async () => {
-    const zones = [...new Set(spots.map(s => s.zone))], j = await get('https://api.weather.gov/alerts/active?zone=' + zones.join());
+    const zones = [...new Set(spots.map(s => s.alertZone))], j = await get('https://api.weather.gov/alerts/active?zone=' + zones.join());
     return j.features.map(({ properties: p }) => ({ event: p.event, area: p.areaDesc, text: p.description, action: p.instruction, ends: p.ends || p.expires, zones: (p.geocode?.UGC || []).filter(z => zones.includes(z)) }));
   });
   // Windy player links are asked for on every refresh. The key stays here and never reaches the page.
@@ -311,7 +313,7 @@ export async function build(region, log = () => {}, now = Date.now()) {
     const cams = s.cams.map(c => c.type !== 'windy' ? c : P?.[c.ref]?.play ? { ...c, play: P[c.ref].play, page: P[c.ref].page || c.page } : { ...c, type: 'link' });
     // A spot with no cam borrows the nearest one that needs no lookup.
     const near = cams.length ? null : REGIONS.flatMap(g => g.spots).flatMap(o => o.cams.filter(c => c.type !== 'windy' && c.type !== 'link').map(cam => ({ name: o.name, miles: Math.round(miles(s, o)), cam }))).sort((a, b) => a.miles - b.miles)[0] || null;
-    return { id: s.id, nearCam: near, name: s.name, lat: s.lat, lon: s.lon, faces: s.faces, window: s.window, exposure: s.exposure, bestTide: s.best, zone: s.zone, buoys: s.buoys, tide: s.tide, cams,
+    return { id: s.id, nearCam: near, name: s.name, lat: s.lat, lon: s.lon, faces: s.faces, window: s.window, exposure: s.exposure, bestTide: s.best, zone: s.zone, alertZone: s.alertZone, buoys: s.buoys, tide: s.tide, cams,
       sun: suns[k], hours: h, days: daily(h.surf, suns[k]), models: Object.fromEntries(perModel.map(m => [m.id, daily(m.hours.map(x => x.ft), suns[k])])),
       best: suns[k].map((x, d) => bestWindow(h.score, d, x, nowHour)), srf: F?.[s.id] || null };
   });

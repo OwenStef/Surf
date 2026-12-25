@@ -52,7 +52,7 @@ nav{position:fixed;z-index:5;inset:auto 0 0;background:var(--bg);box-shadow:0 -1
 const app=document.getElementById('app'),E=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const link=u=>/^https:\/\//.test(u)?E(u):'#sources';
 const LS=(k,v)=>{try{if(v===undefined)return JSON.parse(localStorage.getItem('surf-'+k));localStorage.setItem('surf-'+k,JSON.stringify(v))}catch{return null}};
-const S=Object.assign({sort:'best',fav:[],region:'california'},LS('prefs'));
+const S=Object.assign({sort:'best',fav:[],region:'bay'},LS('prefs'));
 let D,REG=[],day=0,today=0,now=0,camOn=new Set();
 // Times: every hour is counted from local midnight on the first forecast day, in the region's own time zone.
 const clock=()=>{const p=Object.fromEntries(new Intl.DateTimeFormat('en-CA',{timeZone:D.tz,hourCycle:'h23',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'}).formatToParts(new Date()).map(x=>[x.type,x.value]));return(Date.UTC(p.year,p.month-1,p.day,p.hour,p.minute)-Date.parse(D.start+'T00:00Z'))/6e4};
@@ -120,7 +120,7 @@ function spot(s){
  const h=s.hours,i=Math.min(239,Math.floor(now/60)),w=s.best[day],T=D.tides[s.tide],k=kind(h.wind[i],h.from[i],s.faces),b=s.buoys.map(id=>[id,D.buoys[id]]).find(x=>x[1]&&Date.now()-Date.parse(x[1].at)<864e5),B=b?.[1],water=s.buoys.map(id=>D.buoys[id]).find(x=>x?.water!=null&&Date.now()-Date.parse(x.at)<864e5)?.water;
  const days=span10().slice(0,7),slots=[6,8,10,12,14,16,18,20].map(q=>day*24+q),next=T?.find(t=>t[0]>now);
  const nws=d=>s.srf?.periods.find(p=>p.from<=d&&p.to>=d&&!/night/i.test(p.name));
- return alertBar(s.zone)+hero(h.surf[i],`<button class="pick" data-go="${E(D.region)}">‹ ${E(D.name)}</button><h1>${E(s.name)}</h1><div class="n big">${ft(h.surf[i])}</div><div class="s">Surf now. ${updated()}</div>
+ return alertBar(s.alertZone)+hero(h.surf[i],`<button class="pick" data-go="${E(D.region)}">‹ ${E(D.name)}</button><h1>${E(s.name)}</h1><div class="n big">${ft(h.surf[i])}</div><div class="s">Surf now. ${updated()}</div>
  <div class="facts"><div><div class="s">Swell</div><div class="n">${h.swell[i]??'–'} ft</div><div class="s">${h.period[i]??'–'} sec ${arrow(h.dir[i])} ${pt(h.dir[i])}</div></div><div><div class="s">Wind</div><div class="n">${h.wind[i]??'–'} mph</div><div class="s">${arrow(h.from[i])} ${k||''}</div></div><div><div class="s">Water</div><div class="n">${water==null?'–':water+'°F'}</div><div class="s">${next?`${next[2]==='H'?'High':'Low'} tide ${hm(next[0]%1440)}`:''}</div></div></div>
  <div class="call">${s.best[today]?`<b>Best today: ${span(s.best[today])}</b><br>${lab(s.best[today].score)}. ${E(why(s,s.best[today]))}`:`<b>No surfable daylight left today</b>${s.best[today+1]?`<br>Tomorrow: ${span(s.best[today+1])}, ${E(why(s,s.best[today+1]))}`:''}`}</div>`)+
  `<div class="w">${camBlock(s)}<h2>Day by day</h2>${chips(s)}
