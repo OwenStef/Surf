@@ -249,15 +249,15 @@ rodeo-beach-marin|Steep pebble beach in the Marin Headlands with a strong shoreb
 
 // Wave models, by Open-Meteo name.
 export const MODELS = [
-  { id: 'ncep_gfswave016', name: 'NOAA', by: 'US, GFS Wave, 16 km' },
-  { id: 'ecmwf_wam', name: 'ECMWF', by: 'Europe, WAM, 9 km' },
-  { id: 'meteofrance_wave', name: 'Météo-France', by: 'France, MFWAM, 8 km' },
-  { id: 'dwd_gwam', name: 'DWD', by: 'Germany, GWAM, 25 km' },
+  { id: 'ncep_gfswave016', weight: 0.15, name: 'NOAA', by: 'US, GFS Wave, 16 km' },
+  { id: 'ecmwf_wam', weight: 0.35, name: 'ECMWF', by: 'Europe, WAM, 9 km' },
+  { id: 'meteofrance_wave', weight: 0.35, name: 'Météo-France', by: 'France, MFWAM, 8 km' },
+  { id: 'dwd_gwam', weight: 0.15, name: 'DWD', by: 'Germany, GWAM, 25 km' },
 ];
 export const WINDS = [
-  { id: 'gfs_seamless', name: 'NOAA wind', by: 'US, GFS and HRRR' },
-  { id: 'ecmwf_ifs025', name: 'ECMWF wind', by: 'Europe, IFS' },
-  { id: 'icon_seamless', name: 'DWD wind', by: 'Germany, ICON' },
+  { id: 'gfs_seamless', weight: 0.5, name: 'NOAA wind', by: 'US, GFS and HRRR' },
+  { id: 'ecmwf_ifs025', weight: 0.3, name: 'ECMWF wind', by: 'Europe, IFS' },
+  { id: 'icon_seamless', weight: 0.2, name: 'DWD wind', by: 'Germany, ICON' },
 ];
 
 export const slug = s => s.toLowerCase().normalize('NFD').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');

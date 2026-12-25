@@ -88,3 +88,18 @@ test('regions refresh when due, or when their spots change', () => {
   const g = e.REGIONS[0], now = Date.now(), old = { sig: e.signature(g), made: new Date(now - 36e5).toISOString() };
   assert.equal(e.due(g, old, now), false); assert.equal(e.due(g, { ...old, sig: 'x' }, now), true); assert.equal(e.due(g, old, now + g.every * 36e5), true); assert.equal(e.due(g, null), true);
 });
+test('a west-facing beach between two listed sides takes the bigger surf', () => {
+  const t = 'CAZ509-250600-\n\n.TODAY...\nSurf Height...................Northwest Facing Beaches - 8 to 12 feet.\n                              Southwest Facing Beaches - 3 to 5 feet.\n\n$$', at = Date.UTC(2026, 11, 24);
+  for (const [faces, hi] of [[268, 12], [270, 12], [300, 12], [200, 5]]) assert.equal(e.readSRF(t, 'CAZ509', faces, at + 8 * 3600e3, at)[0].hi, hi);
+});
+test('swell wraps 20 degrees past the window, and a very wide window stays open', () => {
+  const at = d => e.surf([{ h: 2, t: 12, d }], { window: [180, 300], exposure: 1 });
+  assert.ok(at(310) > 0); assert.equal(at(325), 0); assert.equal(e.reach(10, [0, 380]), 1); assert.equal(e.reach(100, [-10, 90]), 0); assert.ok(e.reach(355, [-10, 90]) > 0);
+});
+test('height corrections name real spots, regions and models, and stay in a sane range', async () => {
+  const T = await import('./tuning.mjs'), { MODELS } = await import('./places.mjs'), ids = new Set(e.REGIONS.flatMap(g => g.spots.map(s => s.id))), regions = new Set(e.REGIONS.map(g => g.id));
+  for (const [id, [scale, grow]] of Object.entries(T.SPOTS)) { assert.ok(ids.has(id), id); assert.ok(scale > .1 && scale < 2 && Math.abs(grow) <= 1, id); }
+  for (const r of [...Object.keys(T.REGION), ...Object.keys(T.MODEL)]) assert.ok(regions.has(r), r);
+  for (const m of Object.values(T.MODEL)) assert.deepEqual(Object.keys(m).sort(), MODELS.map(x => x.id).sort());
+  for (const g of e.REGIONS) for (const s of g.spots) { const t = e.tuned(s, g.id); assert.ok(t.scale > 0 && Number.isFinite(t.scale), s.id); }
+});

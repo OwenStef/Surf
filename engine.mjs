@@ -1,6 +1,7 @@
 // Fetches every source, tolerates any of them failing, and returns one plain object for the page.
 import { createHash } from 'node:crypto';
 import { REGIONS, MODELS, WINDS } from './places.mjs';
+import * as T from './tuning.mjs';
 
 export const DAYS = 10, HOURS = DAYS * 24; // hour 0 = local midnight today
 const HOUR = 3600e3, DAY = 24 * HOUR, FT = 3.28084, G = 9.81, RAD = Math.PI / 180;
@@ -45,7 +46,8 @@ export const breaking = (h, t) => h > 0 && t > 0 ? h ** 0.8 * (G * t / (4 * Math
 
 // Share of a swell that reaches the spot: 0 outside its window, rising to 1 over the first 20 degrees inside.
 export function reach(dir, [from, to], edge = 20) {
-  const width = (to - from + 360) % 360 || 360, d = ((dir - from) % 360 + 360) % 360;
+  const open = to - from + (to < from ? 360 : 0), width = open % 360 || 360, d = ((dir - from) % 360 + 360) % 360;
+  if (open >= 360) return 1;
   return d > width ? 0 : Math.min(1, d / edge, (width - d) / edge);
 }
 
@@ -75,12 +77,22 @@ export function swells(m, i) {
   return out;
 }
 
+// Corrections found by comparing past forecasts with measurements: one scale and one long-period growth for a spot, and one factor for a model.
+const NOT_FITTED = ['mavericks', 'moss-landing', 'la-jolla-shores']; // the nearest nearshore record does not describe these breaks
+export const tuned = (spot, region) => {
+  const [scale, grow] = T.SPOTS[spot.id] || [spot.exposure * (NOT_FITTED.includes(spot.id) ? 1 : T.REGION[region] ?? T.DEFAULT), 0];
+  return { ...spot, scale, grow, factor: T.MODEL[region] || {} };
+};
+const BEND = 20; // swell wraps, so it reaches a beach from 20 degrees outside the open window on each side
+const power = (w, { window: [from, to], grow = 0 }) => breaking(w.h, w.t) * reach(w.d, [from - BEND, to + BEND]) * (Math.min(20, Math.max(5, w.t)) / 12) ** grow;
+
 // Surf height in feet for one model and hour. Swells add by energy.
-export function surf(list, spot) {
+export function surf(list, spot, model) {
   if (!list) return null;
-  return FT * spot.exposure * Math.sqrt(list.reduce((s, w) => s + (breaking(w.h, w.t) * reach(w.d, spot.window)) ** 2, 0));
+  return FT * (spot.scale ?? spot.exposure) * (spot.factor?.[model] ?? 1) * Math.sqrt(list.reduce((s, w) => s + power(w, spot) ** 2, 0));
 }
-const power = (w, spot) => breaking(w.h, w.t) * reach(w.d, spot.window);
+// Weighted average. Models that did best at the buoys count more.
+const average = m => m.length ? m.reduce((s, x) => s + x.v * x.weight, 0) / m.reduce((s, x) => s + x.weight, 0) : null;
 
 // The main swell across models: the swell that makes the most surf in the model nearest the average,
 // averaged only with models whose main swell is clearly the same one.
@@ -175,7 +187,9 @@ export function readSRF(text, zone, faces, issued, day0) {
     if (!height) continue;
     const sides = [...height.matchAll(/(\w+)(?:[- ]Facing Beaches ?-+| Coast\.{2,}) ?(.*?)(?=\w+[- ]Facing Beaches ?-|\w+ Coast\.\.|$)/gi)];
     const off = s => apart(SIDES[s[1].toLowerCase()] ?? 270, faces); // the listed side nearest the way the beach faces
-    if (sides.length) height = sides.sort((a, b) => off(a) - off(b))[0][2].trim();
+    const top = s => Math.max(...(s[2].match(/\d+/g) || [0]).map(Number)), best = Math.min(...sides.map(off));
+    // A west-facing beach sits about halfway between "Northwest" and "Southwest" and catches both, so near-ties take the bigger surf.
+    if (sides.length) height = sides.filter(x => off(x) <= best + 15).sort((a, b) => top(b) - top(a))[0][2].trim();
     const nums = [...height.replace(/\b(local )?(sets|up) (up )?to .*?(feet|foot|ft)\.?/gi, '').matchAll(/(\d+)(?: ?(?:to|-) ?(\d+))? ?(?:feet|foot|ft)/gi)].flatMap(m => m[2] ? [+m[1], +m[2]] : /less|under|below/i.test(height) ? [0, +m[1]] : [+m[1]]);
     const [a, b] = name.split(' THROUGH ').map(dayOf);
     periods.push({ name: name[0] + name.slice(1).toLowerCase(), text: height, lo: nums.length ? Math.min(...nums) : null, hi: nums.length ? Math.max(...nums) : null,
@@ -301,14 +315,15 @@ export async function build(region, log = () => {}, now = Date.now()) {
   if (!Object.keys(W).length) throw new Error('No wave model could be reached');
 
   const out = spots.map((s, k) => {
-    const perModel = Object.entries(W).map(([id, x]) => ({ id, hours: Array.from({ length: HOURS }, (_, i) => { const list = swells(x[k], i); return { list, ft: surf(list, s) }; }) }));
+    const t = tuned(s, region.id), weight = Object.fromEntries(MODELS.map(m => [m.id, m.weight]));
+    const perModel = Object.entries(W).map(([id, x]) => ({ id, hours: Array.from({ length: HOURS }, (_, i) => { const list = swells(x[k], i); return { list, weight: weight[id], ft: surf(list, t, id) }; }) }));
     const h = { surf: [], swell: [], period: [], dir: [], wind: [], gust: [], from: [], score: [] };
     const curve = T?.[s.tide] || null;
     for (let i = 0; i < HOURS; i++) {
-      const m = perModel.map(x => x.hours[i]).filter(x => x.ft != null), ft = mean(m.map(x => x.ft)), main = ft == null ? null : mainSwell(m, ft, s);
+      const m = perModel.map(x => x.hours[i]).filter(x => x.ft != null), ft = average(m.map(x => ({ v: x.ft, weight: x.weight }))), main = ft == null ? null : mainSwell(m, ft, t);
       h.surf.push(round(ft, 1)); h.swell.push(round(main?.h, 1)); h.period.push(round(main?.t, 0)); h.dir.push(main?.d ?? null);
-      const air = Object.values(A).map(x => x[k]).filter(x => x.wind_speed_10m[i] != null && x.wind_direction_10m[i] != null);
-      const mph = mean(air.map(x => x.wind_speed_10m[i])), from = meanDir(air.map(x => x.wind_direction_10m[i]));
+      const air = WINDS.filter(m => A[m.id]).map(m => ({ ...A[m.id][k], weight: m.weight })).filter(x => x.wind_speed_10m[i] != null && x.wind_direction_10m[i] != null);
+      const mph = average(air.map(x => ({ v: x.wind_speed_10m[i], weight: x.weight }))), from = meanDir(air.map(x => x.wind_direction_10m[i]));
       h.wind.push(round(mph, 0)); h.gust.push(round(mean(known(air.map(x => x.wind_gusts_10m[i]))), 0)); h.from.push(from);
       let level = null;
       if (curve) { const near = curve.filter(t => Math.abs(t[0] - i * 60) < 1000).map(t => t[1]), v = tideAt(curve, i * 60 + 30); if (v != null && near.length > 1) level = (v - Math.min(...near)) / (Math.max(...near) - Math.min(...near)); }
@@ -327,8 +342,8 @@ export async function build(region, log = () => {}, now = Date.now()) {
 }
 
 // A region is refetched early when its spots, cams or this file's data shape change.
-const SHAPE = 2;
-export const signature = region => createHash('sha1').update(SHAPE + JSON.stringify(region)).digest('hex').slice(0, 12);
+const SHAPE = 3;
+export const signature = region => createHash('sha1').update(SHAPE + JSON.stringify([region, T.DEFAULT, T.REGION[region.id], T.MODEL[region.id], region.spots.map(s => T.SPOTS[s.id])])).digest('hex').slice(0, 12);
 export const due = (region, old, now = Date.now()) => !old || old.sig !== signature(region) || now - Date.parse(old.made) > (region.every - 0.8) * HOUR;
 
 // Small index for the Regions screen: each spot's surf for the next days and its cams' owner.
