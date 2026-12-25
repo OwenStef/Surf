@@ -1,4 +1,5 @@
 // Fetches every source, tolerates any of them failing, and returns one plain object for the page.
+import { createHash } from 'node:crypto';
 import { REGIONS, MODELS, WINDS } from './places.mjs';
 
 export const DAYS = 10, HOURS = DAYS * 24; // hour 0 = local midnight today
@@ -160,22 +161,25 @@ const SIDES = { north: 0, northeast: 45, east: 90, southeast: 135, south: 180, s
 export function readSRF(text, zone, faces, issued, day0) {
   const block = text.split('$$').find(b => zoneList((b.match(/^[A-Z]{2}Z\d{3}[-\d>A-Z\n]*?\d{6}-/m) || [''])[0]).includes(zone));
   if (!block) return null;
-  const periods = [];
+  const periods = [], back = new Date(issued).getUTCDay(), base = Math.floor(issued / DAY) - Math.floor(day0 / DAY);
+  const dayOf = s => { const w = WEEK.findIndex(d => s.includes(d)); return base + (w < 0 ? 0 : (w - back + 7) % 7); };
+  // Hawaii lists surf in a table: one row per shore, with morning and evening for today and tomorrow.
+  const shores = [...block.matchAll(/^(\w+) Facing +(\d+)-(\d+) +(\d+)-(\d+) +(\d+)-(\d+) +(\d+)-(\d+)/gm)].sort((a, b) => apart(SIDES[a[1].toLowerCase()], faces) - apart(SIDES[b[1].toLowerCase()], faces))[0];
+  if (shores) return [0, 1].map(d => { const n = shores.slice(2 + d * 4, 6 + d * 4).map(Number), day = base + d; return { name: d ? 'Tomorrow' : 'Today', text: `${shores[1]} facing shores: ${n[0]} to ${n[1]} feet in the morning, ${n[2]} to ${n[3]} feet in the evening.`, lo: Math.min(...n), hi: Math.max(...n), rip: null, water: null, from: day, to: day }; })
+    .map(p => ({ ...p, name: WEEK[new Date(day0 + p.from * DAY).getUTCDay()].toLowerCase().replace(/^./, c => c.toUpperCase()) }));
   for (const part of block.split(/^\.(?=[A-Z])/m).slice(1)) {
     const name = part.match(/^([A-Z ]+?)\.\.\./)?.[1];
-    if (!name) continue;
-    const field = f => { const m = part.match(new RegExp(`^${f}\\*?\\.{2,}(.*(?:\\n {8,}\\S.*)*)`, 'mi')); return m ? m[1].replace(/-\n +/g, '-').replace(/\s+/g, ' ').trim() : null; };
-    let height = field('Surf Height');
+    if (!name || !/DAY|TODAY|TONIGHT|AFTERNOON|MORNING|EVENING/.test(name)) continue;
+    const field = f => { const m = part.match(new RegExp(`^${f}\\*?\\.{2,}(.*(?:\\n {3,}\\S.*)*)`, 'mi')); return m ? m[1].replace(/-\n +/g, '-').replace(/\s+/g, ' ').trim() : null; };
+    let height = field('Surf Height') || part.replace(/\s+/g, ' ').match(/\.\.\.Surf height (.*?(?:feet|foot))\b/)?.[1];
     if (!height) continue;
-    const sides = [...height.matchAll(/(\w+)[- ]Facing Beaches ?-+ ?(.*?)(?=\w+[- ]Facing Beaches ?-|$)/gi)];
+    const sides = [...height.matchAll(/(\w+)(?:[- ]Facing Beaches ?-+| Coast\.{2,}) ?(.*?)(?=\w+[- ]Facing Beaches ?-|\w+ Coast\.\.|$)/gi)];
     const off = s => apart(SIDES[s[1].toLowerCase()] ?? 270, faces); // the listed side nearest the way the beach faces
     if (sides.length) height = sides.sort((a, b) => off(a) - off(b))[0][2].trim();
     const nums = [...height.replace(/\b(local )?(sets|up) (up )?to .*?(feet|foot|ft)\.?/gi, '').matchAll(/(\d+)(?: ?(?:to|-) ?(\d+))? ?(?:feet|foot|ft)/gi)].flatMap(m => m[2] ? [+m[1], +m[2]] : /less|under|below/i.test(height) ? [0, +m[1]] : [+m[1]]);
-    const back = new Date(issued).getUTCDay(), base = Math.floor(issued / DAY) - Math.floor(day0 / DAY);
-    const dayOf = s => { const w = WEEK.findIndex(d => s.includes(d)); return base + (w < 0 ? 0 : (w - back + 7) % 7); };
     const [a, b] = name.split(' THROUGH ').map(dayOf);
     periods.push({ name: name[0] + name.slice(1).toLowerCase(), text: height, lo: nums.length ? Math.min(...nums) : null, hi: nums.length ? Math.max(...nums) : null,
-      rip: field('Rip Current Risk')?.replace(/\.$/, '') || null, water: field('Water Temperature')?.match(/\d.*\d/)?.[0] || null, from: a, to: Math.max(a, b ?? a) });
+      rip: field('Rip Current Risk')?.match(/\b(Low|Moderate|High)\b/i)?.[0] || null, water: field('Water Temperature')?.match(/\d.*\d/)?.[0] || null, from: a, to: Math.max(a, b ?? a) });
   }
   return periods.length ? periods : null;
 }
@@ -312,15 +316,20 @@ export async function build(region, log = () => {}, now = Date.now()) {
     }
     const cams = s.cams.map(c => c.type !== 'windy' ? c : P?.[c.ref]?.play ? { ...c, play: P[c.ref].play, page: P[c.ref].page || c.page } : { ...c, type: 'link' });
     // A spot with no cam borrows the nearest one that needs no lookup.
-    const near = cams.length ? null : REGIONS.flatMap(g => g.spots).flatMap(o => o.cams.filter(c => c.type !== 'windy' && c.type !== 'link').map(cam => ({ name: o.name, miles: Math.round(miles(s, o)), cam }))).sort((a, b) => a.miles - b.miles)[0] || null;
-    return { id: s.id, nearCam: near, name: s.name, lat: s.lat, lon: s.lon, faces: s.faces, window: s.window, exposure: s.exposure, bestTide: s.best, zone: s.zone, alertZone: s.alertZone, buoys: s.buoys, tide: s.tide, cams,
+    const near = cams.length ? null : REGIONS.flatMap(g => g.spots).flatMap(o => o.cams.filter(c => c.type !== 'windy' && c.type !== 'link' && !c.shows.startsWith('Nearby')).map(cam => ({ name: o.name, miles: Math.round(miles(s, o)), cam }))).sort((a, b) => a.miles - b.miles)[0] || null;
+    return { id: s.id, nearCam: near, name: s.name, lat: s.lat, lon: s.lon, faces: s.faces, window: s.window, exposure: s.exposure, bestTide: s.best, note: s.note, zone: s.zone, alertZone: s.alertZone, buoys: s.buoys, tide: s.tide, cams,
       sun: suns[k], hours: h, days: daily(h.surf, suns[k]), models: Object.fromEntries(perModel.map(m => [m.id, daily(m.hours.map(x => x.ft), suns[k])])),
       best: suns[k].map((x, d) => bestWindow(h.score, d, x, nowHour)), srf: F?.[s.id] || null };
   });
   const order = [...MODELS, ...WINDS].map(m => m.id).concat('srf', 'alerts', 'tides', 'buoys', 'windy');
   sources.sort((x, y) => order.indexOf(x.id) - order.indexOf(y.id));
-  return { region: region.id, name: region.name, tz, made: new Date(now).toISOString(), start: new Date(start).toISOString().slice(0, 10), models: MODELS.filter(m => W[m.id]).map(({ id, name }) => ({ id, name })), sources, spots: out, tides: T || {}, buoys: B || {}, alerts: N };
+  return { sig: signature(region), every: region.every, region: region.id, name: region.name, tz, made: new Date(now).toISOString(), start: new Date(start).toISOString().slice(0, 10), models: MODELS.filter(m => W[m.id]).map(({ id, name }) => ({ id, name })), sources, spots: out, tides: T || {}, buoys: B || {}, alerts: N };
 }
+
+// A region is refetched early when its spots, cams or this file's data shape change.
+const SHAPE = 2;
+export const signature = region => createHash('sha1').update(SHAPE + JSON.stringify(region)).digest('hex').slice(0, 12);
+export const due = (region, old, now = Date.now()) => !old || old.sig !== signature(region) || now - Date.parse(old.made) > (region.every - 0.8) * HOUR;
 
 // Small index for the Regions screen: each spot's surf for the next days and its cams' owner.
 export const summary = (region, data) => ({

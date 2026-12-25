@@ -1,26 +1,31 @@
 // Hard-coded surf spots. To add one, add a line here, and a cam line in CAMS below.
+// Regions: id | name | time zone | heading on the Regions screen | hours between refreshes.
 // name | lat | lon | offshore lat,lon for the wave models | faces (degrees, looking out to sea) | swell window from-to
 //   | exposure (1 = open beach, lower = sheltered) | NOAA tide station | NDBC buoys, nearest first
 //   | Weather Service office/surf forecast zone, plus /alert zone where it differs | best tide (any, low, mid, high)
 const LIST = {
-  'north|Northern California|America/Los_Angeles|California': `
-South Beach, Crescent City|41.7380|-124.1560|41.66,-124.19|200|170-290|0.7|9419750|46027,46244|EKA/CAZ101|mid
-Moonstone Beach, Trinidad|41.0290|-124.1120|41.00,-124.21|245|190-320|0.8|9419059|46244,46022,46027|EKA/CAZ103|mid
-North Jetty, Humboldt|40.7700|-124.2250|40.80,-124.32|290|220-340|1|9418767|46244,46022|EKA/CAZ103|mid
-Shelter Cove|40.0240|-124.0660|39.95,-124.08|190|170-300|0.6|9418024|46022,46014|EKA/CAZ104|mid
-Point Arena|38.9145|-123.7110|38.90,-123.81|260|200-325|0.9|9416841|46014,46013|EKA/CAZ109|mid
-Salmon Creek, Bodega Bay|38.3550|-123.0680|38.33,-123.17|255|190-325|1|9415625|46013,46214,46026|MTR/CAZ505|mid
-Dillon Beach|38.2510|-122.9670|38.24,-123.07|265|210-320|0.8|9415625|46013,46214,46026|MTR/CAZ505|mid
+  'bay|San Francisco Bay Area|America/Los_Angeles|California|3': `
 Bolinas|37.9040|-122.6830|37.83,-122.67|170|160-290|0.45|9414958|46237,46026,46013|MTR/CAZ505|mid
 Stinson Beach|37.8980|-122.6430|37.83,-122.69|210|170-290|0.6|9414958|46237,46026,46013|MTR/CAZ505|mid
-Rodeo Beach, Marin|37.8310|-122.5380|37.78,-122.62|230|180-310|0.85|9414906|46237,46026,46013|MTR/CAZ505|mid`,
-  'bay|San Francisco to Santa Cruz|America/Los_Angeles|California': `
-Ocean Beach, San Francisco|37.7550|-122.5150|37.75,-122.62|265|180-330|1|9414275|46237,46026|MTR/CAZ509|mid
+Muir Beach|37.8590|-122.5765|37.79,-122.63|215|175-280|0.55|9414958|46237,46026,46013|MTR/CAZ505|mid
+Rodeo Beach, Marin|37.8310|-122.5380|37.78,-122.62|230|180-310|0.85|9414275|46237,46026,46013|MTR/CAZ505|mid
+Fort Point|37.8106|-122.4775|37.83,-122.57|285|235-290|0.35|9414275|46237,46026,46013|MTR/CAZ509|mid
+Kelly's Cove, Ocean Beach|37.7785|-122.5145|37.78,-122.62|270|190-315|0.85|9414275|46237,46026,46214|MTR/CAZ509|low
+Lincoln to Judah, Ocean Beach|37.7625|-122.5120|37.76,-122.61|268|185-325|1|9414275|46237,46026,46214|MTR/CAZ509|mid
+Noriega to Taraval, Ocean Beach|37.7480|-122.5095|37.74,-122.61|265|180-330|1.05|9414275|46237,46026,46214|MTR/CAZ509|mid
+Sloat, Ocean Beach|37.7345|-122.5075|37.72,-122.61|263|180-330|1|9414275|46237,46026,46214|MTR/CAZ509|mid
+Fort Funston|37.7140|-122.5040|37.70,-122.60|260|180-328|0.95|9414275|46237,46026,46214|MTR/CAZ509|mid
 Pacifica Pier|37.6330|-122.4960|37.63,-122.60|265|190-325|0.9|9414275|46237,46026,46214|MTR/CAZ509|mid
+Rockaway Beach, Pacifica|37.6095|-122.4980|37.62,-122.60|275|215-325|0.85|9414275|46237,46026,46042|MTR/CAZ509|mid
 Linda Mar, Pacifica|37.5965|-122.5035|37.62,-122.60|290|225-335|0.65|9414131|46237,46026,46042|MTR/CAZ509|mid
+Gray Whale Cove|37.5650|-122.5155|37.54,-122.61|250|195-310|0.8|9414131|46237,46026,46042|MTR/CAZ509|mid
 Montara|37.5470|-122.5150|37.53,-122.61|260|190-325|1|9414131|46237,46026,46042|MTR/CAZ509|mid
 Mavericks|37.4920|-122.5010|37.46,-122.60|250|240-325|1.3|9414131|46237,46026,46042|MTR/CAZ509|low
 Surfers Beach, Half Moon Bay|37.5025|-122.4720|37.43,-122.50|195|165-280|0.4|9414131|46237,46026,46042|MTR/CAZ509|mid
+Half Moon Bay State Beach|37.4680|-122.4465|37.45,-122.54|255|195-315|0.85|9414131|46237,46026,46042|MTR/CAZ509|mid
+San Gregorio|37.3230|-122.4030|37.31,-122.50|260|190-320|0.95|9414131|46237,46042,46026|MTR/CAZ509|mid
+Pescadero|37.2640|-122.4130|37.25,-122.51|260|190-320|0.95|9414131|46042,46237,46026|MTR/CAZ509|mid`,
+  'santacruz|Santa Cruz|America/Los_Angeles|California|6': `
 Waddell Creek|37.0940|-122.2780|37.05,-122.36|240|190-320|0.9|9413745|46042,46092,46236|MTR/CAZ509|mid
 Scott Creek, Davenport|37.0400|-122.2310|36.99,-122.31|235|185-320|0.9|9413745|46042,46092,46236|MTR/CAZ509|low
 Steamer Lane, Santa Cruz|36.9515|-122.0260|36.88,-121.98|155|160-315|0.65|9413745|46092,46236,46042|MTR/CAZ529|mid
@@ -29,7 +34,15 @@ Pleasure Point, Santa Cruz|36.9540|-121.9710|36.88,-121.95|170|160-310|0.55|9413
 Capitola|36.9710|-121.9520|36.89,-121.97|190|165-290|0.35|9413745|46236,46092,46042|MTR/CAZ529|low
 Manresa Beach|36.9310|-121.8630|36.87,-121.93|225|185-290|0.75|9413745|46236,46092,46042|MTR/CAZ529|mid
 Moss Landing|36.8080|-121.7900|36.81,-121.89|270|215-315|0.85|9413626|46236,46092,46042|MTR/CAZ530|mid`,
-  'central|Monterey to Point Conception|America/Los_Angeles|California': `
+  'north|Northern California|America/Los_Angeles|California|6': `
+South Beach, Crescent City|41.7380|-124.1560|41.66,-124.19|200|170-290|0.7|9419750|46027,46244|EKA/CAZ101|mid
+Moonstone Beach, Trinidad|41.0290|-124.1120|41.00,-124.21|245|190-320|0.8|9419059|46244,46022,46027|EKA/CAZ103|mid
+North Jetty, Humboldt|40.7700|-124.2250|40.80,-124.32|290|220-340|1|9418767|46244,46022|EKA/CAZ103|mid
+Shelter Cove|40.0240|-124.0660|39.95,-124.08|190|170-300|0.6|9418024|46022,46014|EKA/CAZ104|mid
+Point Arena|38.9145|-123.7110|38.90,-123.81|260|200-325|0.9|9416841|46014,46013|EKA/CAZ109|mid
+Salmon Creek, Bodega Bay|38.3550|-123.0680|38.33,-123.17|255|190-325|1|9415625|46013,46214,46026|MTR/CAZ505|mid
+Dillon Beach|38.2510|-122.9670|38.24,-123.07|265|210-320|0.8|9415625|46013,46214,46026|MTR/CAZ505|mid`,
+  'central|Monterey to Point Conception|America/Los_Angeles|California|6': `
 Asilomar, Pacific Grove|36.6200|-121.9400|36.63,-122.04|280|215-335|0.95|9413375|46236,46092,46042|MTR/CAZ530|mid
 Carmel Beach|36.5530|-121.9300|36.53,-122.02|250|200-300|0.7|9413375|46236,46092,46042|MTR/CAZ530|mid
 Andrew Molera, Big Sur|36.2830|-121.8580|36.22,-121.92|220|170-300|0.7|9413375|46236,46092,46028|MTR/CAZ530|low
@@ -38,7 +51,7 @@ Cayucos Pier|35.4490|-120.9070|35.38,-120.95|205|170-285|0.6|9412553|46215,46286
 Morro Rock|35.3740|-120.8660|35.38,-120.96|275|220-320|0.9|9412110|46215,46286,46011|LOX/CAZ340|mid
 Pismo Beach Pier|35.1390|-120.6430|35.12,-120.74|255|200-300|0.75|9412110|46286,46215,46011|LOX/CAZ340|mid
 Jalama Beach|34.5110|-120.5020|34.47,-120.59|240|190-315|0.85|9411406|46054,46011,46053|LOX/CAZ349|mid`,
-  'ventura|Santa Barbara and Ventura|America/Los_Angeles|California': `
+  'ventura|Santa Barbara and Ventura|America/Los_Angeles|California|6': `
 Refugio|34.4620|-120.0700|34.38,-120.07|180|170-280|0.35|9411399|46053,46054,46251|LOX/CAZ349|low
 Campus Point, Santa Barbara|34.4050|-119.8440|34.33,-119.84|175|170-285|0.4|9411340|46053,46054,46251|LOX/CAZ350|low
 Leadbetter, Santa Barbara|34.4020|-119.7000|34.33,-119.67|165|165-285|0.35|9411340|46053,46251,46054|LOX/CAZ350|low
@@ -46,7 +59,7 @@ Rincon|34.3730|-119.4770|34.30,-119.52|205|170-295|0.5|9411340|46053,46251,46025
 C Street, Ventura|34.2740|-119.3010|34.20,-119.35|210|175-295|0.55|9411189|46053,46025,46251|LOX/CAZ354|mid
 Silver Strand, Oxnard|34.1530|-119.2210|34.10,-119.29|230|180-300|0.75|9411065|46025,46251,46053|LOX/CAZ354|mid
 County Line|34.0520|-118.9600|33.98,-119.00|205|165-285|0.6|9411065|46025,46268,46221|LOX/CAZ354|mid`,
-  'la|Los Angeles|America/Los_Angeles|California': `
+  'la|Los Angeles|America/Los_Angeles|California|6': `
 Zuma Beach|34.0150|-118.8220|33.95,-118.88|215|170-280|0.7|9410840|46268,46221,46025|LOX/CAZ362|mid
 Malibu Surfrider|34.0345|-118.6780|33.86,-118.68|160|150-285|0.6|9410840|46268,46221,46025|LOX/CAZ362|mid
 Topanga|34.0380|-118.5830|33.96,-118.59|185|160-275|0.5|9410840|46268,46221,46256|LOX/CAZ362|low
@@ -57,7 +70,7 @@ Manhattan Beach Pier|33.8840|-118.4130|33.85,-118.50|245|195-300|0.75|9410777|46
 Hermosa Beach Pier|33.8620|-118.4020|33.83,-118.49|250|195-300|0.7|9410738|46221,46268,46256|LOX/CAZ364/CAZ366|mid
 Redondo Breakwater|33.8500|-118.4010|33.85,-118.50|270|240-305|0.8|9410738|46221,46256,46268|LOX/CAZ364/CAZ366|mid
 Torrance Beach|33.8140|-118.3920|33.82,-118.49|275|230-305|0.65|9410738|46256,46222,46221|LOX/CAZ364/CAZ366|mid`,
-  'orange|Orange County|America/Los_Angeles|California': `
+  'orange|Orange County|America/Los_Angeles|California|6': `
 Seal Beach Pier|33.7370|-118.1070|33.67,-118.15|210|165-275|0.5|9410580|46256,46253,46222|SGX/CAZ552|mid
 Bolsa Chica|33.6950|-118.0470|33.63,-118.11|220|165-285|0.7|9410580|46256,46253,46222|SGX/CAZ552|mid
 Huntington Beach Pier|33.6550|-118.0050|33.60,-118.06|215|160-290|0.8|9410580|46253,46256,46222|SGX/CAZ552|mid
@@ -70,7 +83,7 @@ San Clemente Pier|33.4190|-117.6210|33.37,-117.69|230|170-290|0.7|9410580|46285,
 T-Street, San Clemente|33.4150|-117.6170|33.36,-117.69|230|170-290|0.75|9410580|46285,46277,46275|SGX/CAZ552|mid
 Lower Trestles|33.3820|-117.5890|33.32,-117.64|215|165-290|0.8|9410580|46277,46285,46275|SGX/CAZ043|mid
 San Onofre|33.3720|-117.5670|33.31,-117.62|215|165-285|0.65|9410580|46277,46275,46285|SGX/CAZ043|low`,
-  'sandiego|San Diego|America/Los_Angeles|California': `
+  'sandiego|San Diego|America/Los_Angeles|California|6': `
 Oceanside Pier|33.1940|-117.3860|33.17,-117.46|240|180-310|0.75|9410230|46224,46275,46266|SGX/CAZ043|mid
 Tamarack, Carlsbad|33.1470|-117.3460|33.11,-117.43|245|180-305|0.7|9410230|46274,46224,46275|SGX/CAZ043|mid
 Beacon's, Encinitas|33.0650|-117.3050|33.04,-117.40|255|185-310|0.7|9410230|46274,46266,46225|SGX/CAZ043|low
@@ -85,13 +98,87 @@ Ocean Beach, San Diego|32.7490|-117.2530|32.76,-117.35|275|210-310|0.7|9410230|4
 Sunset Cliffs, San Diego|32.7250|-117.2570|32.72,-117.35|265|185-310|0.8|9410230|46254,46258,46266|SGX/CAZ043|low
 Coronado|32.6810|-117.1810|32.61,-117.22|205|165-280|0.5|9410230|46254,46232,46258|SGX/CAZ043|mid
 Imperial Beach|32.5800|-117.1330|32.57,-117.23|265|185-300|0.75|9410120|46232,46254,46258|SGX/CAZ043|mid`,
+  'pnw|Oregon and Washington|America/Los_Angeles|Other US coasts|24': `
+La Push, First Beach|47.9050|-124.6390|47.87,-124.74|240|200-310|0.7|9442396|46119,46041,46267|SEW/WAZ330|mid
+Westport Jetty|46.9050|-124.1290|46.90,-124.25|265|200-315|0.9|9441102|46211,46099,46041|SEW/WAZ331|mid
+Long Beach, Washington|46.3530|-124.0640|46.35,-124.18|270|200-330|0.9|9440581|46243,46029,46248|PQR/WAZ201|mid
+Seaside Cove|45.9830|-123.9320|46.00,-124.04|285|235-330|0.85|9439023|46243,46029,46248|PQR/ORZ101|mid
+Cannon Beach|45.8900|-123.9660|45.89,-124.08|270|200-330|0.9|9437908|46243,46029,46248|PQR/ORZ101|mid
+Short Sands|45.7600|-123.9670|45.77,-124.08|275|230-320|0.65|9437908|46243,46029,46248|PQR/ORZ102|mid
+Pacific City|45.2170|-123.9760|45.21,-124.09|265|200-320|0.85|9437540|46097,46050|PQR/ORZ102|mid
+Otter Rock|44.7440|-124.0640|44.67,-124.11|205|180-290|0.6|9435385|46097,46050|PQR/ORZ103|mid
+Agate Beach, Newport|44.6680|-124.0620|44.67,-124.17|270|200-330|0.9|9435385|46097,46050|PQR/ORZ103|mid
+South Jetty, Florence|44.0130|-124.1380|44.02,-124.25|275|200-335|0.95|9434132|46229,46097,46050|PQR/ORZ103|mid
+Bastendorff Beach, Coos Bay|43.3410|-124.3530|43.39,-124.44|310|245-345|0.8|9432780|46128,46229,46015|MFR/ORZ021|mid
+Battle Rock, Port Orford|42.7390|-124.4920|42.66,-124.50|185|160-250|0.6|9431647|46015,46128|MFR/ORZ021|mid`,
+  'hawaii|Hawaii|Pacific/Honolulu|Other US coasts|24': `
+Pipeline, Oahu|21.6650|-158.0540|21.73,-158.11|320|270-20|1.1|1612668|51201,51212,51211|HFO/HIZ007|any
+Sunset Beach, Oahu|21.6790|-158.0430|21.74,-158.10|320|270-40|1.1|1612668|51201,51212,51211|HFO/HIZ007|any
+Waimea Bay, Oahu|21.6420|-158.0670|21.68,-158.14|300|285-20|1|1612668|51201,51212,51211|HFO/HIZ007|any
+Haleiwa, Oahu|21.5970|-158.1090|21.65,-158.17|310|270-360|0.8|1612668|51201,51212,51211|HFO/HIZ007|any
+Makaha, Oahu|21.4770|-158.2230|21.46,-158.31|260|190-335|0.7|1612482|51212,51201,51211|HFO/HIZ006|any
+Waikiki, Oahu|21.2740|-157.8280|21.20,-157.86|205|130-240|0.7|1612340|51211,51202,51212|HFO/HIZ033|any
+Ala Moana Bowls, Oahu|21.2860|-157.8490|21.21,-157.89|205|140-240|0.8|1612340|51211,51202,51212|HFO/HIZ033|any
+Diamond Head, Oahu|21.2530|-157.8060|21.17,-157.81|180|110-240|0.8|1612340|51211,51202,51212|HFO/HIZ033|any
+Sandy Beach, Oahu|21.2840|-157.6730|21.22,-157.62|140|60-210|0.8|1612376|51202,51211,51212|HFO/HIZ032|any
+Hanalei Bay, Kauai|22.2130|-159.4980|22.29,-159.51|350|290-40|0.8|1611683|51201|HFO/HIZ029|any
+Poipu, Kauai|21.8730|-159.4550|21.79,-159.47|190|120-250|0.75|1611400|51201|HFO/HIZ031|any
+Honolua Bay, Maui|21.0150|-156.6390|21.08,-156.68|330|305-30|0.75|TPT2799|51wh0|HFO/HIZ017|any
+Hookipa, Maui|20.9350|-156.3570|21.01,-156.35|5|295-70|0.9|1615680|51wh0|HFO/HIZ045|any
+Lahaina, Maui|20.8700|-156.6800|20.81,-156.74|225|160-240|0.5|TPT2799|51202|HFO/HIZ018|any
+Banyans, Kona|19.6140|-155.9820|19.61,-156.07|265|190-325|0.6|1617846||HFO/HIZ023|any
+Honolii, Hilo|19.7570|-155.0900|19.79,-155.01|65|350-120|0.7|1617760||HFO/HIZ053|any`,
+  'newengland|New England|America/New_York|Other US coasts|24': `
+Higgins Beach, Maine|43.5600|-70.2740|43.49,-70.23|155|80-200|0.7|8418031|44007,44030,44073|GYX/MEZ024|mid
+Ogunquit, Maine|43.2490|-70.5940|43.24,-70.49|100|45-165|0.8|8419399|44030,44073,44007|GYX/MEZ023|mid
+Hampton Beach, New Hampshire|42.9070|-70.8100|42.91,-70.70|90|35-150|0.8|8429489|44073,44030,44029|GYX/NHZ014|mid
+Nantasket Beach, Massachusetts|42.2750|-70.8570|42.31,-70.76|60|20-110|0.7|8444775|44013,44029,44090|BOX/MAZ019|low
+Coast Guard Beach, Cape Cod|41.8430|-69.9470|41.86,-69.84|80|15-160|0.9|8447435|44090,44020,44013|BOX/MAZ022|mid
+Narragansett Town Beach|41.4320|-71.4530|41.39,-71.36|120|95-180|0.7|8454658|44085,44097|BOX/RIZ006|mid
+Ruggles, Newport|41.4700|-71.2970|41.42,-71.22|130|95-190|0.85|8452660|44085,44097,44020|BOX/RIZ007|mid
+Matunuck, Rhode Island|41.3740|-71.5430|41.29,-71.54|180|125-220|0.75|8454658|44085,44097|BOX/RIZ006|mid`,
+  'midatlantic|New York to Virginia|America/New_York|Other US coasts|24': `
+Ditch Plains, Montauk|41.0380|-71.9180|40.96,-71.89|165|90-215|0.8|8510560|44097,44085|OKX/NYZ081|mid
+Long Beach, New York|40.5830|-73.6600|40.50,-73.66|180|105-215|0.8|8516385|44065,44025,44091|OKX/NYZ179|mid
+Rockaway Beach, New York|40.5820|-73.8150|40.51,-73.79|165|105-205|0.75|8516881|44065,44025,44091|OKX/NYZ178|mid
+Asbury Park, New Jersey|40.2220|-73.9970|40.22,-73.89|95|50-160|0.8|8532337|44065,44091,44025|PHI/NJZ014|mid
+Manasquan Inlet, New Jersey|40.1020|-74.0320|40.09,-73.93|100|50-165|0.85|8532591|44065,44091,44025|PHI/NJZ014|mid
+Ocean City, New Jersey|39.2700|-74.5670|39.21,-74.49|135|65-190|0.8|8534720|44091,44009,44084|PHI/NJZ024|mid
+Cape May, New Jersey|38.9300|-74.9150|38.86,-74.88|160|80-200|0.6|8535962|44084,44009|PHI/NJZ024|mid
+Indian River Inlet, Delaware|38.6120|-75.0600|38.61,-74.96|90|40-160|0.85|8558690|44084,44009|PHI/DEZ004|mid
+Ocean City, Maryland|38.3260|-75.0830|38.31,-74.98|105|45-170|0.85|8570280|44084,44009|AKQ/MDZ025|mid
+Virginia Beach|36.8300|-75.9670|36.84,-75.87|85|35-150|0.7|8639168|44099,44087,44100|AKQ/VAZ098|mid`,
+  'southeast|Carolinas and Georgia|America/New_York|Other US coasts|24': `
+Kitty Hawk, Outer Banks|36.0640|-75.6900|36.10,-75.60|65|20-140|0.9|8651605|44056,44100,44086|MHX/NCZ203|mid
+S-Turns, Rodanthe|35.6010|-75.4610|35.61,-75.36|85|25-155|1|8652678|44095,41120,44086|MHX/NCZ205|mid
+Hatteras Lighthouse|35.2520|-75.5200|35.24,-75.42|100|30-165|1|TEC2789|41120,41025,44095|MHX/NCZ205|mid
+Wrightsville Beach|34.2080|-77.7950|34.16,-77.72|125|60-185|0.75|8658163|41110,41038,41037|ILM/NCZ108|mid
+Folly Beach, South Carolina|32.6650|-79.9150|32.60,-79.86|145|70-190|0.6|8665530|41076,41066,41029|CHS/SCZ150|mid
+Tybee Island, Georgia|31.9950|-80.8440|31.99,-80.75|95|50-160|0.45|8670892|41067,41033,41008|CHS/GAZ219|high`,
+  'florida|Florida Atlantic coast|America/New_York|Other US coasts|24': `
+Jacksonville Beach Pier|30.2940|-81.3890|30.29,-81.30|90|30-150|0.75|8720291|41117,41112|JAX/FLZ125|mid
+St. Augustine Beach|29.8570|-81.2650|29.88,-81.18|75|25-145|0.75|8720587|41117,41069,41070|JAX/FLZ333|mid
+New Smyrna Beach Inlet|29.0680|-80.9050|29.11,-80.83|60|15-140|0.8|8721147|41069,41070,41113|MLB/FLZ141|mid
+Cocoa Beach Pier|28.3680|-80.6000|28.37,-80.51|85|25-140|0.7|8721649|41113,41009,41068|MLB/FLZ747|mid
+Sebastian Inlet|27.8600|-80.4450|27.89,-80.36|65|15-130|0.9|8721994|41068,41114,41113|MLB/FLZ747|mid
+Jupiter|26.9430|-80.0700|26.96,-79.98|75|0-130|0.7|8722495|41114,41068|MFL/FLZ168|mid
+Reef Road, Palm Beach|26.7750|-80.0330|26.77,-79.94|90|355-75|0.8|8722588|41122,41114,41068|MFL/FLZ168|mid
+South Beach, Miami|25.7750|-80.1290|25.77,-80.04|95|20-140|0.45|8723080|41122|MFL/FLZ173|any`,
+  'gulf|Gulf Coast|America/Chicago|Other US coasts|24': `
+South Padre Island, Texas|26.0750|-97.1560|26.08,-97.07|85|40-140|0.8|8779749|42044|BRO/TXZ455|any
+Bob Hall Pier, Corpus Christi|27.5810|-97.2170|27.55,-97.14|115|60-170|0.8|8775870|42044|CRP/TXZ443|any
+Port Aransas, Texas|27.8240|-97.0500|27.77,-96.98|130|70-180|0.8|8775270||CRP/TXZ443|any
+Surfside, Texas|28.9440|-95.2850|28.88,-95.23|145|90-200|0.7|8772471|42043,42035|HGX/TXZ437|any
+Galveston, Texas|29.2650|-94.8240|29.20,-94.78|150|90-200|0.6|8771510|42043,42035|HGX/TXZ438|any
+Pensacola Beach, Florida|30.3310|-87.1410|30.25,-87.12|170|110-235|0.8|8729807|42012|MOB/FLZ202|any
+Panama City Beach, Florida|30.2130|-85.8780|30.15,-85.93|215|140-260|0.7|8729210|42027|TAE/FLZ112|any`,
 };
 
 // Cams: spot id | type | YouTube video id or channel:id (for owners who start a new stream each day), Windy webcam id, image address or page address | owner | owner's page | what it shows | date checked
 // Types: youtube (plays in the page), windy (plays in the page, needs WINDY_API_KEY), image (a still), link (opens the owner's site).
 // Only list a cam after watching it. A spot with no line shows the nearest spot's cam, labeled with its distance.
 const CAMS = `
-ocean-beach-san-francisco|youtube|channel:UCN-9g-8Tb-iD74qHtT-0nug|Josh The Non Alcoholic|https://www.youtube.com/@JoshTheNonAlcoholic/live|Live video of Kelly's Cove, the north end of Ocean Beach|2026-12-25
+kelly-s-cove-ocean-beach|youtube|channel:UCN-9g-8Tb-iD74qHtT-0nug|Josh The Non Alcoholic|https://www.youtube.com/@JoshTheNonAlcoholic/live|Live video of Kelly's Cove, the north end of Ocean Beach|2026-12-25
 cowells-santa-cruz|image|https://cmgp-coastcam.s3-us-west-2.amazonaws.com/cameras/dreaminn/latest/c1_snap.jpg|US Geological Survey|https://www.usgs.gov/media/webcams/santa-cruz-cowells-beach|Photo of Cowells and the wharf, every 30 minutes in daylight|2026-12-25
 cowells-santa-cruz|image|https://cmgp-coastcam.s3-us-west-2.amazonaws.com/cameras/dreaminn/latest/c2_snap.jpg|US Geological Survey|https://www.usgs.gov/media/webcams/santa-cruz-cowells-beach|Photo from Cowells toward Steamer Lane, every 30 minutes in daylight|2026-12-25
 malibu-surfrider|link||HDOnTap|https://hdontap.com/stream/190972/malibu-point-live-surf-cam/about|Live video of Malibu Point, on the owner's site only|2026-12-25
@@ -112,8 +199,29 @@ beacon-s-encinitas|link||The Saylor Adventures|https://www.youtube.com/@The_Sayl
 del-mar|windy|1414089444|a Windy.com contributor|https://www.windy.com/webcams/1414089444|Recent images of Del Mar North Beach, half a mile north|2026-12-25
 redondo-breakwater|windy|1481996596|a Windy.com contributor|https://www.windy.com/webcams/1481996596|Nearby: Topaz Jetty, about a mile south|2026-12-25
 windansea-la-jolla|windy|1793909304|a Windy.com contributor|https://www.windy.com/webcams/1793909304|Nearby: the coast at Scripps Inn, a mile north|2026-12-25
+muir-beach|windy|1185292026|a Windy.com contributor|https://www.windy.com/webcams/1185292026|Recent images of Muir Beach|2026-12-25
 rodeo-beach-marin|windy|1185292026|a Windy.com contributor|https://www.windy.com/webcams/1185292026|Nearby: Muir Beach, 3 miles northwest|2026-12-25
 capitola|windy|1793912252|a Windy.com contributor|https://www.windy.com/webcams/1793912252|Nearby: Rio Del Mar Beach, 2.6 miles east|2026-12-25
+`;
+
+// Optional notes shown on a spot's page: spot id | text.
+const NOTES = `
+kelly-s-cove-ocean-beach|The north end of the beach, below the Cliff House. Point Lobos blocks some northwest swell and wind, so it is often a little smaller and cleaner than the rest. The current along the rocks can be strong.
+lincoln-to-judah-ocean-beach|Open beach break south of Golden Gate Park. Fully exposed, with shifting sandbars and a hard paddle out once the surf is overhead.
+noriega-to-taraval-ocean-beach|The middle of the beach, open to every swell from south to northwest. Often among the biggest surf on the beach, with powerful sets and strong currents.
+sloat-ocean-beach|The south end of the beach, near the zoo. Fully exposed, and the sandbars here change often. The shore is eroding, with rubble in places at high tide.
+fort-funston|Below the bluffs south of Ocean Beach. Fewer people, a long walk down, and the same open swell.
+fort-point|A left under the Golden Gate Bridge that needs a big west swell to wrap in. Rocks and very strong tidal currents, so it is for experts only.
+linda-mar-pacifica|The most sheltered beach in Pacifica and a common place to learn. The south end is smaller.
+rockaway-beach-pacifica|A small cove between headlands with a steep, heavy shorebreak at high tide.
+pacifica-pier|Open beach break beside the pier. Usually bigger than Linda Mar on the same day.
+montara|Steep, powerful beach break with strong currents. Often much bigger than it looks from the road.
+mavericks|A big-wave reef half a mile offshore that only breaks on large winter swell. Experts only. The model cannot see the reef, so real waves are far bigger than the number here on big days.
+surfers-beach-half-moon-bay|Beside the harbor wall, which blocks most northwest swell. Small and gentle when other beaches are too big.
+half-moon-bay-state-beach|Long open beach break with a steep shorebreak and strong currents.
+stinson-beach|A wide, gentle beach sheltered from northwest swell. Smaller than Ocean Beach on most days.
+bolinas|Long, slow waves near the lagoon mouth. Sheltered from most northwest swell, and good for longboards and learning.
+rodeo-beach-marin|Steep pebble beach in the Marin Headlands with a strong shorebreak. Exposed to west swell.
 `;
 
 // Wave models, by Open-Meteo name.
@@ -134,11 +242,12 @@ const cams = CAMS.trim().split('\n').filter(Boolean).map(l => {
   const [spot, type, ref, owner, page, shows, checked] = l.split('|');
   return { spot, type, ref, owner, page, shows, checked };
 });
+const notes = Object.fromEntries(NOTES.trim().split('\n').map(l => l.split('|')));
 export const REGIONS = Object.entries(LIST).map(([key, lines]) => {
-  const [id, name, tz, area] = key.split('|');
-  return { id, name, tz, area, spots: lines.trim().split('\n').map(l => {
+  const [id, name, tz, area, every] = key.split('|');
+  return { id, name, tz, area, every: +every, spots: lines.trim().split('\n').map(l => {
     const [n, lat, lon, off, faces, window, exposure, tide, buoys, srf, best] = l.split('|'), sid = slug(n);
     return { id: sid, name: n, lat: +lat, lon: +lon, off: off.split(',').map(Number), faces: +faces, window: window.split('-').map(Number), exposure: +exposure,
-      tide, buoys: buoys.split(','), office: srf.split('/')[0], zone: srf.split('/')[1], alertZone: srf.split('/')[2] || srf.split('/')[1], best, cams: cams.filter(c => c.spot === sid).map(({ spot, ...c }) => c) };
+      tide, buoys: buoys.split(',').filter(Boolean), office: srf.split('/')[0], zone: srf.split('/')[1], alertZone: srf.split('/')[2] || srf.split('/')[1], best, note: notes[sid] || null, cams: cams.filter(c => c.spot === sid).map(({ spot, ...c }) => c) };
   }) };
 });

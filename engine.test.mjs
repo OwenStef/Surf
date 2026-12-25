@@ -78,3 +78,13 @@ test('spots are complete and unique', () => {
     for (const c of s.cams) { assert.ok(['youtube', 'windy', 'image', 'link'].includes(c.type)); assert.match(c.page, /^https:\/\//); assert.match(c.checked, /^\d{4}-\d\d-\d\d$/); assert.ok(c.owner); }
   }
 });
+test('surf zone forecast, other layouts', () => {
+  const d = Date.UTC(2026, 11, 25), hi = `HIZ003-029>031-262000-\nKauai-\n\nNorth Facing       22-26  20-25               20-25  22-26 \nSouth Facing         3-5    2-4                 2-4    2-4 \n\n.REST OF TODAY...\nWeather.....................Sunny.\n$$`;
+  const h = e.readSRF(hi, 'HIZ029', 350, d, d); assert.deepEqual(h.map(p => [p.name, p.lo, p.hi, p.from]), [['Friday', 20, 26, 0], ['Saturday', 20, 26, 1]]); assert.equal(e.readSRF(hi, 'HIZ031', 190, d, d)[0].hi, 5);
+  const box = `MAZ022-261100-\n.SATURDAY...\nRip Current Risk*...\n   East Coast...............High. \nSurf Height...\n   East Coast...............8 to 11 feet. \n   South Coast..............2 to 3 feet. \nWeather.....................Sunny.\n\n.SUNDAY...Surf height 3 to 5 feet. Partly sunny.\n.NEW YEARS EVE...Surf height 9 feet.\n$$`;
+  assert.deepEqual(e.readSRF(box, 'MAZ022', 80, d, d).map(p => [p.lo, p.hi, p.rip, p.from]), [[8, 11, 'High', 1], [3, 5, null, 2]]);
+});
+test('regions refresh when due, or when their spots change', () => {
+  const g = e.REGIONS[0], now = Date.now(), old = { sig: e.signature(g), made: new Date(now - 36e5).toISOString() };
+  assert.equal(e.due(g, old, now), false); assert.equal(e.due(g, { ...old, sig: 'x' }, now), true); assert.equal(e.due(g, old, now + g.every * 36e5), true); assert.equal(e.due(g, null), true);
+});

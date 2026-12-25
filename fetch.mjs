@@ -1,7 +1,7 @@
 // Writes fresh forecasts to public/data/. A region whose models all fail keeps its old file.
-// Usage: node fetch.mjs [region ...]   or   node fetch.mjs --buoys   to update only the buoy readings
+// Usage: node fetch.mjs   for regions that are due, node fetch.mjs region ...   for some now, or   node fetch.mjs --buoys   to update only the buoy readings
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
-import { build, buoys, summary, REGIONS } from './engine.mjs';
+import { build, buoys, due, summary, REGIONS } from './engine.mjs';
 const args = process.argv.slice(2), only = args.includes('--buoys'), want = args.filter(a => a !== '--buoys'), dir = new URL('./public/data/', import.meta.url);
 const file = g => new URL(g.id + '.json', dir), old = g => readFile(file(g), 'utf8').then(JSON.parse).catch(() => null), say = m => console.error(m);
 await mkdir(dir, { recursive: true });
@@ -17,6 +17,7 @@ for (const g of REGIONS) {
       console.log(`${g.name}: ${Object.keys(b).length} buoys`);
       continue;
     }
+    if (!want.length && !due(g, was)) continue;
     const d = await build(g, say);
     d.buoys = { ...was?.buoys, ...d.buoys }; // a buoy that did not answer keeps its last reading, which the page shows with its age
     await writeFile(file(g), JSON.stringify(d));
