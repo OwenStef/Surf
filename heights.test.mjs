@@ -1,0 +1,21 @@
+import test from 'node:test'; import assert from 'node:assert/strict';
+import { record, trim } from './heights.mjs';
+import { REGIONS } from './engine.mjs';
+const hrs = v => Array(240).fill(v), P = (name, lo, hi, from, to = from) => ({ name, lo, hi, from, to });
+const region = (start, made, ours, periods) => ({ region: 'bay', start, made, spots: [{ id: 'a', days: ours, models: { x: ours }, sun: [[420, 1020], [420, 1020]], exposure: 1, window: [180, 330], hours: { swell: hrs(6), period: hrs(14), dir: hrs(290) }, srf: periods && { issued: made, periods } }] });
+test('the record pairs both heights and replaces tomorrow with the day itself', () => {
+  const log = record({}, region('2026-12-31', 'm1', [10, 11], [P('Today', 12, 16, 0), P('Friday', 10, 14, 1)]));
+  assert.deepEqual(log['2026-12-31'].a.nws, [12, 16]); assert.equal(log['2027-01-01'].a.ours, 11); assert.equal(log['2027-01-01'].a.ahead, 1);
+  record(log, region('2027-01-01', 'm2', [12, 9], [P('Today', 11, 15, 0)]));
+  assert.equal(log['2027-01-01'].a.ours, 12); assert.equal(log['2027-01-01'].a.ahead, 0); assert.deepEqual(log['2027-01-01'].a.nws, [11, 15]);
+});
+test('a night-only or missing forecast leaves the earlier entry alone', () => {
+  const log = record({}, region('2026-12-31', 'm1', [10, 11], [P('Today', 12, 16, 0)])), was = structuredClone(log);
+  record(log, region('2026-12-31', 'm2', [20, 21], [P('Tonight', 8, 9, 0)])); record(log, region('2026-12-31', 'm3', [20, 21], null));
+  assert.deepEqual(log, was);
+});
+test('the record keeps the newest 60 days', () => {
+  const log = Object.fromEntries(Array.from({ length: 70 }, (_, i) => [new Date(Date.UTC(2026, 0, 1 + i)).toISOString().slice(0, 10), {}])), k = Object.keys(trim(log));
+  assert.equal(k.length, 60); assert.equal(k.at(-1), '2026-03-11');
+});
+test('spot ids are unique across regions', () => { const ids = REGIONS.flatMap(g => g.spots.map(s => s.id)); assert.equal(new Set(ids).size, ids.length); });

@@ -1,0 +1,30 @@
+// Keeps a daily record of the app's surf height next to the Weather Service's, so that each spot's height can be corrected later.
+import { readFile, writeFile } from 'node:fs/promises';
+const DAY = 86400e3, KEEP = 60, dayAfter = (start, d) => new Date(Date.parse(start) + d * DAY).toISOString().slice(0, 10);
+const mean = a => { const v = a.filter(x => x != null); return v.length ? +(v.reduce((x, y) => x + y) / v.length).toFixed(1) : null; };
+
+// Adds today and tomorrow from one region's forecast to log = { date: { spot id: entry } }.
+// Tomorrow's entry is replaced once that day has a daytime Weather Service height of its own. After that text is dropped (evening), the entry stays.
+export function record(log, data) {
+  for (const s of data.spots) for (const d of [0, 1]) {
+    const p = s.srf?.periods.find(x => x.lo != null && !/night|evening/i.test(x.name) && x.from <= d && d <= x.to);
+    if (!p || s.days[d] == null) continue;
+    const [rise, set] = s.sun[d], day = k => mean(s.hours[k].slice(d * 24 + Math.ceil(rise / 60), d * 24 + Math.floor(set / 60) + 1));
+    const noon = d * 24 + 12;
+    (log[dayAfter(data.start, d)] ??= {})[s.id] = {
+      region: data.region, ahead: d, made: data.made, issued: s.srf.issued, ours: s.days[d], models: Object.fromEntries(Object.entries(s.models).map(([m, v]) => [m, v[d]])),
+      nws: [p.lo, p.hi], swell: day('swell'), period: day('period'), dir: s.hours.dir[noon], exposure: s.exposure, window: s.window,
+    };
+  }
+  return log;
+}
+export const trim = log => Object.fromEntries(Object.keys(log).sort().slice(-KEEP).map(k => [k, log[k]]));
+
+// Updates the record in public/data/ from the region files there.
+export async function update(dir, ids) {
+  const read = f => readFile(new URL(f, dir), 'utf8').then(JSON.parse), log = await read('heights.json').catch(e => { if (e.code === 'ENOENT') return {}; throw e; });
+  for (const id of ids) { const d = await read(id + '.json').catch(() => null); if (d) record(log, d); }
+  const out = trim(log);
+  await writeFile(new URL('heights.json', dir), JSON.stringify(out));
+  return out;
+}

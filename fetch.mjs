@@ -2,6 +2,7 @@
 // Usage: node fetch.mjs   for regions that are due, node fetch.mjs region ...   for some now, or   node fetch.mjs --buoys   to update only the buoy readings
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { build, buoys, due, summary, REGIONS } from './engine.mjs';
+import { update } from './heights.mjs';
 const args = process.argv.slice(2), only = args.includes('--buoys'), want = args.filter(a => a !== '--buoys'), dir = new URL('./public/data/', import.meta.url);
 const file = g => new URL(g.id + '.json', dir), old = g => readFile(file(g), 'utf8').then(JSON.parse).catch(() => null), say = m => console.error(m);
 await mkdir(dir, { recursive: true });
@@ -26,4 +27,5 @@ for (const g of REGIONS) {
   } catch (e) { failed++; console.error(`${g.name}: ${e.message}`); }
 }
 await writeFile(new URL('regions.json', dir), JSON.stringify(await Promise.all(REGIONS.map(async g => summary(g, await old(g))))));
+await update(dir, REGIONS.map(g => g.id)).catch(e => say(`Height record: ${e.message}`));
 process.exitCode = failed ? 1 : 0;

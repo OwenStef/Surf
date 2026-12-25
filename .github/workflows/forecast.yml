@@ -33,6 +33,13 @@ jobs:
           for id in $(node -e "import('./places.mjs').then(m => console.log(m.REGIONS.map(g => g.id).join(' ')))"); do
             curl -fsS --max-time 30 -o "public/data/$id.json" "$SITE/data/$id.json" || rm -f "public/data/$id.json"
           done
+          # The height record exists only online, so stop here instead of publishing without it. A 404 means it has not started yet.
+          code=$(curl -sS --retry 4 --retry-all-errors --max-time 30 -o /tmp/heights.json -w '%{http_code}' "$SITE/data/heights.json" || true)
+          case "$code" in
+            200) mv /tmp/heights.json public/data/heights.json ;;
+            404) echo "No height record yet" ;;
+            *) echo "Could not read the height record: $code"; exit 1 ;;
+          esac
       - name: Fetch new forecasts
         # A region that fails keeps its last forecast. A push fetches only what is due or changed.
         env:
@@ -41,7 +48,7 @@ jobs:
         run: |
           want=""
           if [ "$SCHEDULE" = "53 * * * *" ]; then want="--buoys"; fi
-          node fetch.mjs $want || ls public/data/*.json | grep -qv regions.json
+          node fetch.mjs $want || ls public/data/*.json | grep -qvE '(regions|heights).json'
       - uses: actions/upload-pages-artifact@v5
         with:
           path: public
