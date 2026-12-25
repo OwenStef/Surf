@@ -20,7 +20,7 @@ Rockaway Beach, Pacifica|37.6095|-122.4980|37.62,-122.60|275|215-325|0.85|941427
 Linda Mar, Pacifica|37.5965|-122.5035|37.62,-122.60|290|225-335|0.65|9414131|46237,46026,46042|MTR/CAZ509|mid
 Gray Whale Cove|37.5650|-122.5155|37.54,-122.61|250|195-310|0.8|9414131|46237,46026,46042|MTR/CAZ509|mid
 Montara|37.5470|-122.5150|37.53,-122.61|260|190-325|1|9414131|46237,46026,46042|MTR/CAZ509|mid
-Mavericks|37.4920|-122.5010|37.46,-122.60|250|240-325|1.3|9414131|46237,46026,46042|MTR/CAZ509|low
+Mavericks|37.4920|-122.5010|37.46,-122.60|250|225-325|1.3|9414131|46237,46026,46042|MTR/CAZ509|low
 Surfers Beach, Half Moon Bay|37.5025|-122.4720|37.43,-122.50|195|165-280|0.4|9414131|46237,46026,46042|MTR/CAZ509|mid
 Half Moon Bay State Beach|37.4680|-122.4465|37.45,-122.54|255|195-315|0.85|9414131|46237,46026,46042|MTR/CAZ509|mid
 San Gregorio|37.3230|-122.4030|37.31,-122.50|260|190-320|0.95|9414131|46237,46042,46026|MTR/CAZ509|mid
@@ -47,42 +47,42 @@ Asilomar, Pacific Grove|36.6200|-121.9400|36.63,-122.04|280|215-335|0.95|9413375
 Carmel Beach|36.5530|-121.9300|36.53,-122.02|250|200-300|0.7|9413375|46236,46092,46042|MTR/CAZ530|mid
 Andrew Molera, Big Sur|36.2830|-121.8580|36.22,-121.92|220|170-300|0.7|9413375|46236,46092,46028|MTR/CAZ530|low
 Sand Dollar Beach, Big Sur|35.9220|-121.4690|35.89,-121.56|250|190-315|0.8|9412802|46028|MTR/CAZ530|mid
-Cayucos Pier|35.4490|-120.9070|35.38,-120.95|205|170-285|0.6|9412553|46215,46286,46011|LOX/CAZ340|mid
+Cayucos Pier|35.4490|-120.9070|35.38,-120.95|205|170-305|0.6|9412553|46215,46286,46011|LOX/CAZ340|mid
 Morro Rock|35.3740|-120.8660|35.38,-120.96|275|220-320|0.9|9412110|46215,46286,46011|LOX/CAZ340|mid
 Pismo Beach Pier|35.1390|-120.6430|35.12,-120.74|255|200-300|0.75|9412110|46286,46215,46011|LOX/CAZ340|mid
 Jalama Beach|34.5110|-120.5020|34.47,-120.59|240|190-315|0.85|9411406|46054,46011,46053|LOX/CAZ349|mid`,
   'ventura|Santa Barbara and Ventura|America/Los_Angeles|California|6': `
-Refugio|34.4620|-120.0700|34.38,-120.07|180|170-280|0.35|9411399|46053,46054,46251|LOX/CAZ349|low
-Campus Point, Santa Barbara|34.4050|-119.8440|34.33,-119.84|175|170-285|0.4|9411340|46053,46054,46251|LOX/CAZ350|low
-Leadbetter, Santa Barbara|34.4020|-119.7000|34.33,-119.67|165|165-285|0.35|9411340|46053,46251,46054|LOX/CAZ350|low
+Refugio|34.4620|-120.0700|34.38,-120.07|180|170-295|0.35|9411399|46053,46054,46251|LOX/CAZ349|low
+Campus Point, Santa Barbara|34.4050|-119.8440|34.33,-119.84|175|170-295|0.4|9411340|46053,46054,46251|LOX/CAZ350|low
+Leadbetter, Santa Barbara|34.4020|-119.7000|34.33,-119.67|165|165-295|0.35|9411340|46053,46251,46054|LOX/CAZ350|low
 Rincon|34.3730|-119.4770|34.30,-119.52|205|170-295|0.5|9411340|46053,46251,46025|LOX/CAZ354|low
 C Street, Ventura|34.2740|-119.3010|34.20,-119.35|210|175-295|0.55|9411189|46053,46025,46251|LOX/CAZ354|mid
 Silver Strand, Oxnard|34.1530|-119.2210|34.10,-119.29|230|180-300|0.75|9411065|46025,46251,46053|LOX/CAZ354|mid
-County Line|34.0520|-118.9600|33.98,-119.00|205|165-285|0.6|9411065|46025,46268,46221|LOX/CAZ354|mid`,
+County Line|34.0520|-118.9600|33.98,-119.00|205|165-300|0.6|9411065|46025,46268,46221|LOX/CAZ354|mid`,
   'la|Los Angeles|America/Los_Angeles|California|6': `
-Zuma Beach|34.0150|-118.8220|33.95,-118.88|215|170-280|0.7|9410840|46268,46221,46025|LOX/CAZ362|mid
+Zuma Beach|34.0150|-118.8220|33.95,-118.88|215|170-295|0.7|9410840|46268,46221,46025|LOX/CAZ362|mid
 Malibu Surfrider|34.0345|-118.6780|33.86,-118.68|160|150-285|0.6|9410840|46268,46221,46025|LOX/CAZ362|mid
-Topanga|34.0380|-118.5830|33.96,-118.59|185|160-275|0.5|9410840|46268,46221,46256|LOX/CAZ362|low
-Bay Street, Santa Monica|34.0040|-118.4920|33.96,-118.57|235|185-280|0.55|9410840|46268,46221,46256|LOX/CAZ364/CAZ366|mid
-Venice Breakwater|33.9850|-118.4760|33.94,-118.55|235|185-285|0.6|9410840|46268,46221,46256|LOX/CAZ364/CAZ366|mid
+Topanga|34.0380|-118.5830|33.96,-118.59|185|160-290|0.5|9410840|46268,46221,46256|LOX/CAZ362|low
+Bay Street, Santa Monica|34.0040|-118.4920|33.96,-118.57|235|185-295|0.55|9410840|46268,46221,46256|LOX/CAZ364/CAZ366|mid
+Venice Breakwater|33.9850|-118.4760|33.94,-118.55|235|185-295|0.6|9410840|46268,46221,46256|LOX/CAZ364/CAZ366|mid
 El Porto|33.9020|-118.4220|33.87,-118.51|250|195-300|0.8|9410777|46268,46221,46256|LOX/CAZ364/CAZ366|mid
 Manhattan Beach Pier|33.8840|-118.4130|33.85,-118.50|245|195-300|0.75|9410777|46221,46268,46256|LOX/CAZ364/CAZ366|mid
 Hermosa Beach Pier|33.8620|-118.4020|33.83,-118.49|250|195-300|0.7|9410738|46221,46268,46256|LOX/CAZ364/CAZ366|mid
 Redondo Breakwater|33.8500|-118.4010|33.85,-118.50|270|240-305|0.8|9410738|46221,46256,46268|LOX/CAZ364/CAZ366|mid
 Torrance Beach|33.8140|-118.3920|33.82,-118.49|275|230-305|0.65|9410738|46256,46222,46221|LOX/CAZ364/CAZ366|mid`,
   'orange|Orange County|America/Los_Angeles|California|6': `
-Seal Beach Pier|33.7370|-118.1070|33.67,-118.15|210|165-275|0.5|9410580|46256,46253,46222|SGX/CAZ552|mid
-Bolsa Chica|33.6950|-118.0470|33.63,-118.11|220|165-285|0.7|9410580|46256,46253,46222|SGX/CAZ552|mid
+Seal Beach Pier|33.7370|-118.1070|33.67,-118.15|210|165-290|0.5|9410580|46256,46253,46222|SGX/CAZ552|mid
+Bolsa Chica|33.6950|-118.0470|33.63,-118.11|220|165-300|0.7|9410580|46256,46253,46222|SGX/CAZ552|mid
 Huntington Beach Pier|33.6550|-118.0050|33.60,-118.06|215|160-290|0.8|9410580|46253,46256,46222|SGX/CAZ552|mid
-54th Street, Newport Beach|33.6240|-117.9410|33.55,-117.98|205|165-285|0.75|9410583|46253,46256,46285|SGX/CAZ552|mid
-Blackies, Newport Beach|33.6090|-117.9310|33.55,-118.00|225|170-290|0.65|9410583|46253,46256,46285|SGX/CAZ552|mid
+54th Street, Newport Beach|33.6240|-117.9410|33.55,-117.98|205|165-300|0.75|9410583|46253,46256,46285|SGX/CAZ552|mid
+Blackies, Newport Beach|33.6090|-117.9310|33.55,-118.00|225|170-300|0.65|9410583|46253,46256,46285|SGX/CAZ552|mid
 The Wedge, Newport Beach|33.5930|-117.8820|33.51,-117.90|190|150-240|1.1|9410580|46285,46253,46256|SGX/CAZ552|mid
-Salt Creek, Dana Point|33.4760|-117.7230|33.42,-117.79|225|165-285|0.75|9410580|46285,46277,46275|SGX/CAZ552|mid
+Salt Creek, Dana Point|33.4760|-117.7230|33.42,-117.79|225|165-300|0.75|9410580|46285,46277,46275|SGX/CAZ552|mid
 Doheny, Dana Point|33.4610|-117.6830|33.38,-117.71|195|160-260|0.45|9410580|46285,46277,46275|SGX/CAZ552|low
-San Clemente Pier|33.4190|-117.6210|33.37,-117.69|230|170-290|0.7|9410580|46285,46277,46275|SGX/CAZ552|mid
-T-Street, San Clemente|33.4150|-117.6170|33.36,-117.69|230|170-290|0.75|9410580|46285,46277,46275|SGX/CAZ552|mid
-Lower Trestles|33.3820|-117.5890|33.32,-117.64|215|165-290|0.8|9410580|46277,46285,46275|SGX/CAZ043|mid
-San Onofre|33.3720|-117.5670|33.31,-117.62|215|165-285|0.65|9410580|46277,46275,46285|SGX/CAZ043|low`,
+San Clemente Pier|33.4190|-117.6210|33.37,-117.69|230|170-300|0.7|9410580|46285,46277,46275|SGX/CAZ552|mid
+T-Street, San Clemente|33.4150|-117.6170|33.36,-117.69|230|170-300|0.75|9410580|46285,46277,46275|SGX/CAZ552|mid
+Lower Trestles|33.3820|-117.5890|33.32,-117.64|215|165-300|0.8|9410580|46277,46285,46275|SGX/CAZ043|mid
+San Onofre|33.3720|-117.5670|33.31,-117.62|215|165-300|0.65|9410580|46277,46275,46285|SGX/CAZ043|low`,
   'sandiego|San Diego|America/Los_Angeles|California|6': `
 Oceanside Pier|33.1940|-117.3860|33.17,-117.46|240|180-310|0.75|9410230|46224,46275,46266|SGX/CAZ043|mid
 Tamarack, Carlsbad|33.1470|-117.3460|33.11,-117.43|245|180-305|0.7|9410230|46274,46224,46275|SGX/CAZ043|mid
@@ -96,7 +96,7 @@ Windansea, La Jolla|32.8300|-117.2820|32.82,-117.38|265|190-310|0.8|9410230|4625
 Pacific Beach Pier, San Diego|32.7960|-117.2580|32.79,-117.35|265|185-310|0.75|9410230|46254,46266,46225|SGX/CAZ043|mid
 Ocean Beach, San Diego|32.7490|-117.2530|32.76,-117.35|275|210-310|0.7|9410230|46254,46266,46258|SGX/CAZ043|mid
 Sunset Cliffs, San Diego|32.7250|-117.2570|32.72,-117.35|265|185-310|0.8|9410230|46254,46258,46266|SGX/CAZ043|low
-Coronado|32.6810|-117.1810|32.61,-117.22|205|165-280|0.5|9410230|46254,46232,46258|SGX/CAZ043|mid
+Coronado|32.6810|-117.1810|32.61,-117.22|205|165-295|0.5|9410230|46254,46232,46258|SGX/CAZ043|mid
 Imperial Beach|32.5800|-117.1330|32.57,-117.23|265|185-300|0.75|9410120|46232,46254,46258|SGX/CAZ043|mid`,
   'pnw|Oregon and Washington|America/Los_Angeles|Other US coasts|24': `
 La Push, First Beach|47.9050|-124.6390|47.87,-124.74|240|200-310|0.7|9442396|46119,46041,46267|SEW/WAZ330|mid
@@ -202,6 +202,29 @@ windansea-la-jolla|windy|1793909304|a Windy.com contributor|https://www.windy.co
 muir-beach|windy|1185292026|a Windy.com contributor|https://www.windy.com/webcams/1185292026|Recent images of Muir Beach|2026-12-25
 rodeo-beach-marin|windy|1185292026|a Windy.com contributor|https://www.windy.com/webcams/1185292026|Nearby: Muir Beach, 3 miles northwest|2026-12-25
 capitola|windy|1793912252|a Windy.com contributor|https://www.windy.com/webcams/1793912252|Nearby: Rio Del Mar Beach, 2.6 miles east|2026-12-25
+pipeline-oahu|youtube|Fp7l8XASb9Y|Explore Big Surf, Beaches and Sunsets|https://www.youtube.com/@ExploreBigSurfandBeaches/streams|Live video of Banzai Pipeline|2026-12-25
+waikiki-oahu|youtube|YN_hKunSIg0|Ozolio Live|https://www.youtube.com/@ozolio_live/streams|Live video of Waikiki Beach|2026-12-25
+diamond-head-oahu|youtube|XXVhs4XkLm0|ElksLodge616 Live|https://www.youtube.com/@ElksLodge616Live/streams|Nearby: live surf video from the Elks Lodge at the Diamond Head end of Waikiki|2026-12-25
+poipu-kauai|youtube|tuj4OvU6UZI|Ozolio Plus|https://www.youtube.com/@ozolio_plus/streams|Live video of Poipu Beach|2026-12-25
+honolua-bay-maui|youtube|fwX04Gsb8W4|Ozolio Live|https://www.youtube.com/@ozolio_live/streams|Nearby: live video of Napili, a few miles south|2026-12-25
+lahaina-maui|youtube|HuYWHvFWais|Ozolio Plus|https://www.youtube.com/@ozolio_plus/streams|Nearby: live video of Kaanapali Beach, a few miles north|2026-12-25
+honolii-hilo|youtube|kiShobiWq7g|Hilo Bay Live|https://www.youtube.com/@HiloBayLive/streams|Nearby: live video of Hilo Bay|2026-12-25
+hampton-beach-new-hampshire|youtube|jZEvrGZ_8y0|Hampton Beach - Official|https://www.youtube.com/@HamptonNHBeach/streams|Live video of Hampton Beach|2026-12-25
+ogunquit-maine|youtube|catvjIWNrZg|Boston and Maine Live|https://www.youtube.com/@BostonAndMaineLive/streams|Nearby: live video of York Harbor Beach, about 8 miles south|2026-12-25
+higgins-beach-maine|youtube|HSQpqIWLViI|Abellona Inn Maine|https://www.youtube.com/@AbellonaInnMaine/streams|Nearby: live video of Old Orchard Beach, about 6 miles southwest|2026-12-25
+ditch-plains-montauk|youtube|jE1_s-QzUfc|Hamptons Beach Cams|https://www.youtube.com/@HamptonsBeaches/streams|Nearby: live video of Atlantic Avenue Beach in Amagansett, about 12 miles west|2026-12-25
+ocean-city-new-jersey|youtube|4eLCgmZ0qB4|Jim Ginn|https://www.youtube.com/@ocbeachli/streams|Live video of 30th Street Beach|2026-12-25
+cape-may-new-jersey|youtube|gV2Lj_a-IoQ|Jim Ginn|https://www.youtube.com/@ocbeachli/streams|Live video of the Cove, Cape May|2026-12-25
+ocean-city-maryland|youtube|zGima24vRHM|Comfort Inn Boardwalk|https://www.youtube.com/@comfortinnboardwalk/streams|Live video of the Ocean City oceanfront|2026-12-25
+kitty-hawk-outer-banks|youtube|nqzBqUyaWiM|Sunnyside Up Weather|https://www.youtube.com/@SunnysideUpWeather/streams|Nearby: live video of Nags Head, south along the same coast|2026-12-25
+wrightsville-beach|youtube|itXoEFJZtD0|Johnnie Mercers Fishing Pier Official Channel|https://www.youtube.com/@johnniemercersfishingpier/streams|Live video from Johnnie Mercers Fishing Pier|2026-12-25
+st-augustine-beach|youtube|H2q_DJc33kg|SurfStationCam|https://www.youtube.com/@SurfStationCam/streams|Live video of St. Augustine Beach|2026-12-25
+new-smyrna-beach-inlet|youtube|550p9smwjPM|Volusia Beaches|https://www.youtube.com/@VolusiaBeaches/streams|Live video of New Smyrna Beach|2026-12-25
+south-padre-island-texas|youtube|0FaRaPPTS8M|South Padre Surf Company|https://www.youtube.com/@spadrevideo/streams|Live video of the surf at Isla Blanca Beach Park|2026-12-25
+bob-hall-pier-corpus-christi|youtube|eCtC2L-8B98|Packery Surf Cam - Corpus Christi Surf Cam|https://www.youtube.com/@packerysurfcam/streams|Nearby: live surf video from Packery Channel|2026-12-25
+galveston-texas|youtube|HkHhXsWci7Q|ABC13 Houston|https://www.youtube.com/@ABC13Houston/streams|Live video of the beach at Galveston|2026-12-25
+pensacola-beach-florida|youtube|Gmsn2Js2V4Q|Santa Rosa Island Authority|https://www.youtube.com/@SantaRosaIslandAuthority/streams|Live video of Pensacola Beach|2026-12-25
+panama-city-beach-florida|youtube|0pLm61T8qCU|Beach TV - Panama City Beach|https://www.youtube.com/@BeachTVPanamaCityBeach/streams|Live video from Pineapple Willy's pier|2026-12-25
 `;
 
 // Optional notes shown on a spot's page: spot id | text.
