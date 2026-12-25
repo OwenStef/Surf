@@ -87,17 +87,33 @@ Coronado|32.6810|-117.1810|32.61,-117.22|205|165-280|0.5|9410230|46254,46232,462
 Imperial Beach|32.5800|-117.1330|32.57,-117.23|265|185-300|0.75|9410120|46232,46254,46258|SGX/CAZ043|mid`,
 };
 
-// Cams: spot id | type | YouTube video id, Windy webcam id, image address or page address | owner | owner's page | what it shows | date checked
+// Cams: spot id | type | YouTube video id or channel:id (for owners who start a new stream each day), Windy webcam id, image address or page address | owner | owner's page | what it shows | date checked
 // Types: youtube (plays in the page), windy (plays in the page, needs WINDY_API_KEY), image (a still), link (opens the owner's site).
 // Only list a cam after watching it. A spot with no line shows the nearest spot's cam, labeled with its distance.
 const CAMS = `
-ocean-beach-san-francisco|youtube|N3irgVz1MB0|Josh The Non Alcoholic|https://www.youtube.com/@JoshTheNonAlcoholic/live|Live video of Kelly's Cove, the north end of Ocean Beach|2026-12-25
+ocean-beach-san-francisco|youtube|channel:UCN-9g-8Tb-iD74qHtT-0nug|Josh The Non Alcoholic|https://www.youtube.com/@JoshTheNonAlcoholic/live|Live video of Kelly's Cove, the north end of Ocean Beach|2026-12-25
 cowells-santa-cruz|image|https://cmgp-coastcam.s3-us-west-2.amazonaws.com/cameras/dreaminn/latest/c1_snap.jpg|US Geological Survey|https://www.usgs.gov/media/webcams/santa-cruz-cowells-beach|Photo of Cowells and the wharf, every 30 minutes in daylight|2026-12-25
 cowells-santa-cruz|image|https://cmgp-coastcam.s3-us-west-2.amazonaws.com/cameras/dreaminn/latest/c2_snap.jpg|US Geological Survey|https://www.usgs.gov/media/webcams/santa-cruz-cowells-beach|Photo from Cowells toward Steamer Lane, every 30 minutes in daylight|2026-12-25
 malibu-surfrider|link||HDOnTap|https://hdontap.com/stream/190972/malibu-point-live-surf-cam/about|Live video of Malibu Point, on the owner's site only|2026-12-25
 malibu-surfrider|youtube|E0TZTmTK-Ws|LA Times Studios|https://www.youtube.com/@LATimesStudios/streams|Live video of a Malibu beach about 1 mile east of Surfrider|2026-12-25
 huntington-beach-pier|youtube|mhQjsLBfOoY|City of Huntington Beach|https://www.youtube.com/@cityofhb/streams|Live video from Huntington Beach Pier|2026-12-25
 oceanside-pier|youtube|cvP_F-c2Upw|San Diego Web Cam|https://www.youtube.com/@SanDiegoWebCam/streams|Live video of Oceanside Pier and beach|2026-12-25
+pacifica-pier|youtube|4IxmhpXr8QI|Chamberlin Nature|https://www.youtube.com/@ChamberlinNature/streams|Live video of Pacifica Pier and Sharp Park Beach|2026-12-25
+linda-mar-pacifica|youtube|TDcKozRHlKs|Linda Mar Beach Cam|https://www.youtube.com/@LindaMarBeachCam/streams|Live video of Linda Mar Beach|2026-12-25
+salmon-creek-bodega-bay|youtube|_hb_VfeOVO4|Bodega Marine Laboratory|https://www.youtube.com/@BodegaMarineLab/streams|Nearby: live video of Horseshoe Cove, about 3 miles south|2026-12-25
+campus-point-santa-barbara|youtube|9LPzrbyQ1dg|GRIT|https://www.youtube.com/@grit805/streams|Live video of Campus Point|2026-12-25
+bay-street-santa-monica|youtube|v97JpT3ZA0w|explore.org|https://www.youtube.com/@ExploreBigSurfandBeaches/streams|Live video of Santa Monica Beach and Pier|2026-12-25
+venice-breakwater|youtube|GBcHDAT_8H4|Venice Vive|https://www.youtube.com/@VeniceVive/streams|Live video of the surf and breakwater at Venice|2026-12-25
+manhattan-beach-pier|youtube|tBEIYdw1HeM|The Surfers View|https://www.youtube.com/@TheSurfersView/streams|Live video of Manhattan Beach|2026-12-25
+hermosa-beach-pier|youtube|IAWGJABOSoU|City of Hermosa Beach|https://www.youtube.com/@CityofHermosaBeach90254/streams|Live video of Hermosa Beach|2026-12-25
+redondo-breakwater|youtube|TuVOKRP7IBA|City of Redondo Beach|https://www.youtube.com/@CityofRedondoBeachIT/streams|Nearby: live video south from Redondo Beach Pier|2026-12-25
+torrance-beach|youtube|TuVOKRP7IBA|City of Redondo Beach|https://www.youtube.com/@CityofRedondoBeachIT/streams|Nearby: live video south from Redondo Beach Pier, toward Torrance|2026-12-25
+beacon-s-encinitas|link||The Saylor Adventures|https://www.youtube.com/@The_Saylor_Adventures/streams|Daytime live video of Beacon's, on YouTube only|2026-12-25
+del-mar|windy|1414089444|a Windy.com contributor|https://www.windy.com/webcams/1414089444|Recent images of Del Mar North Beach, half a mile north|2026-12-25
+redondo-breakwater|windy|1481996596|a Windy.com contributor|https://www.windy.com/webcams/1481996596|Nearby: Topaz Jetty, about a mile south|2026-12-25
+windansea-la-jolla|windy|1793909304|a Windy.com contributor|https://www.windy.com/webcams/1793909304|Nearby: the coast at Scripps Inn, a mile north|2026-12-25
+rodeo-beach-marin|windy|1185292026|a Windy.com contributor|https://www.windy.com/webcams/1185292026|Nearby: Muir Beach, 3 miles northwest|2026-12-25
+capitola|windy|1793912252|a Windy.com contributor|https://www.windy.com/webcams/1793912252|Nearby: Rio Del Mar Beach, 2.6 miles east|2026-12-25
 `;
 
 // Wave models, by Open-Meteo name.

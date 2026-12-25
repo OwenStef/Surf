@@ -1,8 +1,6 @@
 name: List webcams near each spot
 on:
   workflow_dispatch:
-  push:
-    branches: [claude/project-thread-umg7q1]
 permissions:
   contents: read
 jobs:
