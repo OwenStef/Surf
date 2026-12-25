@@ -19,8 +19,14 @@ test('an afternoon forecast does not replace the morning height', () => {
   record(log, region('2026-12-31', '2026-12-31T23:00:00Z', [10, 11], [P('This afternoon through friday', 3, 5, 0, 1)]));
   assert.deepEqual(log['2026-12-31'].a.nws, [12, 16]); assert.deepEqual(log['2027-01-01'].a.nws, [3, 5]);
 });
-test('the record keeps the newest 60 days', () => {
+test('the record keeps the newest 66 days', () => {
   const log = Object.fromEntries(Array.from({ length: 70 }, (_, i) => [new Date(Date.UTC(2026, 0, 1 + i)).toISOString().slice(0, 10), {}])), k = Object.keys(trim(log));
-  assert.equal(k.length, 60); assert.equal(k.at(-1), '2026-03-11');
+  assert.equal(k.length, 66); assert.equal(k.at(-1), '2026-03-11');
 });
 test('spot ids are unique across regions', () => { const ids = REGIONS.flatMap(g => g.spots.map(s => s.id)); assert.equal(new Set(ids).size, ids.length); });
+test('early forecasts are kept when the day itself arrives', () => {
+  const days = [10, 11, 12, 13, 14, 15, 16], log = record({}, region('2026-12-28', '2026-12-28T16:00:00Z', days, null));
+  assert.deepEqual(log['2026-12-31'].a.early, { 3: { x: 13 } });
+  record(log, region('2026-12-31', '2026-12-31T16:00:00Z', days, [P('Today', 12, 16, 0)]));
+  assert.equal(log['2026-12-31'].a.ours, 10); assert.deepEqual(log['2026-12-31'].a.early, { 3: { x: 13 } });
+});
