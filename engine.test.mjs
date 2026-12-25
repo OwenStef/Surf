@@ -1,0 +1,80 @@
+import test from 'node:test'; import assert from 'node:assert/strict';
+import * as e from './engine.mjs';
+const TZ = 'America/Los_Angeles', near = (a, b, d) => assert.ok(Math.abs(a - b) <= d, `${a} is not within ${d} of ${b}`);
+test('surf height matches the published examples', () => { near(e.breaking(1.5, 14) * 3.28084, 7.5, .1); near(e.breaking(1.5, 8) * 3.28084, 6, .1); assert.equal(e.breaking(0, 14), 0); });
+test('swell outside the window gives no surf, and the edge gives some', () => {
+  assert.equal(e.reach(100, [180, 330]), 0); assert.equal(e.reach(270, [180, 330]), 1); assert.equal(e.reach(190, [180, 330]), .5);
+  assert.equal(e.reach(5, [300, 60]), 1); assert.equal(e.reach(200, [300, 60]), 0);
+});
+test('directions average as vectors', () => { assert.equal(e.meanDir([350, 10]), 0); assert.equal(e.meanDir([80, 100]), 90); assert.equal(e.meanDir([]), null); });
+test('wind from the land is offshore', () => {
+  assert.equal(e.windKind(10, 90, 270), 'offshore'); assert.equal(e.windKind(10, 270, 270), 'onshore'); assert.equal(e.windKind(10, 0, 270), 'cross-shore');
+  assert.equal(e.windKind(3, 270, 270), 'light'); assert.equal(e.windKind(10, 350, 10), 'onshore');
+});
+test('a missing swell is unknown, not zero', () => {
+  assert.equal(e.swells({ wave_height: [null] }, 0), null); assert.equal(e.surf(null, {}), null);
+  assert.deepEqual(e.swells({ wave_height: [2], wave_peak_period: [14], wave_direction: [270] }, 0), [{ h: 2, t: 14, d: 270 }]);
+  assert.equal(e.swells({ swell_wave_height: [1], swell_wave_period: [12], swell_wave_direction: [270], secondary_swell_wave_height: [null] }, 0).length, 1);
+});
+test('main swell does not mix two different swells', () => {
+  const s = { window: [180, 330], exposure: 1 }, m = (h, t, d) => { const list = [{ h, t, d }]; return { list, ft: e.surf(list, s) }; };
+  const r = e.mainSwell([m(1, 16, 270), m(1.1, 15, 275), m(1, 7, 310)], e.surf([{ h: 1.05, t: 15.5, d: 270 }], s), s);
+  near(r.t, 15.5, .01); near(r.d, 273, 1);
+});
+test('sunrise and sunset, in winter and summer time', () => {
+  const [r, s] = e.sun(Date.UTC(2026, 11, 25), 37.77, -122.42, TZ); near(r, 7 * 60 + 23, 3); near(s, 16 * 60 + 56, 3);
+  const [r2, s2] = e.sun(Date.UTC(2026, 5, 21), 37.77, -122.42, TZ); near(r2, 5 * 60 + 48, 3); near(s2, 20 * 60 + 35, 3);
+});
+test('the day starts at local midnight', () => assert.equal(new Date(e.midnight(Date.parse('2026-12-26T07:30:00Z'), TZ)).toISOString(), '2026-12-25T00:00:00.000Z'));
+test('hours are placed by their label when clocks change', () => {
+  const start = Date.UTC(2027, 2, 14), p = e.pick({ time: ['2027-03-14T00:00', '2027-03-14T01:00', '2027-03-14T03:00'], x_m: [1, 2, 3] }, 'm', ['x'], start);
+  assert.deepEqual(p.x.slice(0, 5), [1, 2, null, 3, null]);
+});
+test('tide curve passes through highs and lows', () => { const t = [[0, 0, 'L'], [360, 6, 'H'], [720, 1, 'L']]; assert.equal(e.tideAt(t, 180), 3); assert.equal(e.tideAt(t, 360), 6); assert.equal(e.tideAt(t, 900), null); });
+test('best window stays in daylight and after now', () => {
+  const s = Array(24).fill(.5); s[3] = 1; s[4] = 1; s[9] = .9; s[10] = .9;
+  const b = e.bestWindow(s, 0, [7 * 60 + 20, 17 * 60]); assert.ok(b.from <= 9 && b.to >= 11 && b.from >= 8);
+  assert.ok(e.bestWindow(s, 0, [440, 1020], 12).from >= 12); assert.equal(e.bestWindow(s, 0, [440, 1020], 16), null);
+});
+test('a day under 80% covered is blank', () => { const h = Array(48).fill(2); h.fill(null, 34); assert.deepEqual(e.daily(h, [[420, 1020], [420, 1020]]), [2, null]); });
+const SRF = `CAZ362-364-252315-
+Malibu Coast-
+158 AM PST Fri Dec 25 2026
+
+.TODAY...
+Rip Current Risk*.............High.
+Surf Height...................1 to 3 feet increasing to 4 to 6 
+                              feet Friday afternoon. Highest on 
+                              west-facing beaches.
+Water Temperature.............64 to 70 degrees.
+
+.SATURDAY...
+Surf Height...................4 to 6 feet. Sets to 9 feet.
+
+$$
+CAZ529-260800-
+.TODAY...
+Surf Height...................West Facing Beaches - 13 to 17 feet.
+                              South Facing Beaches - 6 to 10 feet.
+.THIS AFTERNOON THROUGH SUNDAY...
+Surf Height...................1 foot or less.
+$$`;
+test('surf zone forecast', () => {
+  const d = Date.UTC(2026, 11, 25), a = e.readSRF(SRF, 'CAZ364', 'S', d + 2 * 36e5, d);
+  assert.deepEqual(a.map(p => [p.lo, p.hi, p.from, p.to, p.rip]), [[1, 6, 0, 0, 'High'], [4, 6, 1, 1, null]]); assert.equal(a[0].water, '64 to 70');
+  const b = e.readSRF(SRF, 'CAZ529', 'S', d, d); assert.deepEqual([b[0].lo, b[0].hi], [6, 10]); assert.deepEqual([b[1].lo, b[1].hi, b[1].from, b[1].to], [0, 1, 0, 2]);
+  assert.equal(e.readSRF(SRF, 'CAZ529', 'W', d, d)[0].hi, 17); assert.equal(e.readSRF(SRF, 'CAZ999', 'S', d, d), null);
+  assert.deepEqual(e.zoneList('CAZ340>342-346-252315-'), ['CAZ340', 'CAZ341', 'CAZ342', 'CAZ346']);
+});
+test('buoys skip missing readings', () => {
+  const t = '#YY  MM DD hh mm WDIR WSPD GST  WVHT   DPD   APD MWD   PRES  ATMP  WTMP\n#yr\n2026 12 25 20 20 MM MM MM MM MM MM MM MM MM 15.0\n2026 12 25 20 00 MM MM MM 2.0 15 8 282 MM MM MM\n';
+  const s = '#YY  MM DD hh mm WVHT  SwH  SwP  WWH  WWP SwD WWD\n#yr\n2026 12 25 20 00 2.0 1.5 14.8 MM -99 W N\n';
+  const r = e.readBuoy(t, s); assert.deepEqual([r.ft, r.period, r.dir, r.swell, r.water, r.wind], [6.6, 15, 282, 4.9, 59, null]); assert.equal(e.readBuoy('<title>404</title>'), null);
+});
+test('spots are complete and unique', () => {
+  const ids = e.REGIONS.flatMap(g => [g.id, ...g.spots.map(s => s.id)]); assert.equal(new Set(ids).size, ids.length);
+  for (const s of e.REGIONS.flatMap(g => g.spots)) {
+    assert.ok([s.lat, s.lon, s.faces, s.exposure, ...s.off, ...s.window].every(Number.isFinite), s.name); assert.match(s.zone, /^[A-Z]{2}Z\d{3}$/); assert.match(s.tide, /^\w{7}$/);
+    for (const c of s.cams) { assert.ok(['youtube', 'windy', 'image', 'link'].includes(c.type)); assert.match(c.page, /^https:\/\//); assert.match(c.checked, /^\d{4}-\d\d-\d\d$/); assert.ok(c.owner); }
+  }
+});
