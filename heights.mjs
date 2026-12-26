@@ -4,6 +4,7 @@ import { wall } from './engine.mjs';
 const DAY = 86400e3, KEEP = 66, dayAfter = (start, d) => new Date(Date.parse(start) + d * DAY).toISOString().slice(0, 10);
 const mean = a => { const v = a.filter(x => x != null); return v.length ? +(v.reduce((x, y) => x + y) / v.length).toFixed(1) : null; };
 
+// Heights are recorded before the live correction, so the record keeps judging the forecast itself.
 // Adds today and tomorrow from one region's forecast to log = { date: { spot id: entry } }.
 // Tomorrow's entry is replaced once that day has a daytime Weather Service height of its own. A forecast issued after midday often
 // covers "this afternoon through tomorrow", so it does not replace the morning's height for today.
@@ -22,7 +23,7 @@ export function record(log, data) {
     const noon = d * 24 + 12;
     (log[date] ??= {})[s.id] = {
       ...(log[date][s.id]?.early && { early: log[date][s.id].early }),
-      region: data.region, ahead: d, made: data.made, issued: s.srf.issued, ours: s.days[d], models: Object.fromEntries(Object.entries(s.models).map(([m, v]) => [m, v[d]])),
+      region: data.region, ahead: d, made: data.made, issued: s.srf.issued, ours: s.hours.raw ? day('raw') : s.days[d], models: Object.fromEntries(Object.entries(s.models).map(([m, v]) => [m, v[d]])),
       nws: [p.lo, p.hi], swell: day('swell'), period: day('period'), dir: s.hours.dir[noon], exposure: s.exposure, window: s.window,
     };
   }

@@ -156,6 +156,32 @@ export function daily(hourly, suns) {
   });
 }
 
+// ---- Live correction ----
+
+// near = [[hour from local midnight, surf in feet], ...], newest last. Returns the app's log gap to those readings, or null.
+export function gap(raw, near) {
+  const g = (near || []).filter(([i, ft]) => raw[i] != null && ft != null).map(([i, ft]) => Math.log(Math.max(ft, 0.3) / Math.max(raw[i], 0.3)));
+  return g.length ? Math.max(-0.7, Math.min(0.7, mean(g))) : null;
+}
+// Moves the hours around the latest nearshore reading toward it, fading with time, then redoes the scores and days.
+// hours.raw keeps the uncorrected surf, so this can run again on the same file with newer readings. near = { spot id: [[ISO time, feet], ...] }.
+export function correct(data, near = {}, now = Date.now()) {
+  const start = Date.parse(data.start), hourOf = t => Math.floor((wall(t, data.tz) - start) / HOUR);
+  for (const s of data.spots) {
+    const h = s.hours;
+    if (!h.raw) continue; // a file from before this correction
+    if (near[s.id]?.length) s.near = near[s.id];
+    const last = s.near?.at(-1), at = last ? hourOf(Date.parse(last[0])) : 0;
+    const g = last && now - Date.parse(last[0]) < 12 * HOUR ? gap(h.raw, s.near.map(([t, ft]) => [hourOf(Date.parse(t)), ft])) : null;
+    h.surf = h.raw.map((ft, i) => ft == null || g == null ? ft : round(ft * Math.exp(g * T.LIVE.gain * Math.exp(-Math.abs(i - at) / T.LIVE.fade)), 1));
+    h.score = h.surf.map((ft, i) => ft == null || h.rest[i] == null ? null : round(sizeScore(ft) * h.rest[i], 2));
+    s.live = g == null ? null : { at: last[0], ft: last[1], change: round(Math.exp(g * T.LIVE.gain) - 1, 2) };
+    s.days = daily(h.surf, s.sun);
+    s.best = s.sun.map((x, d) => bestWindow(h.score, d, x, hourOf(now)));
+  }
+  return data;
+}
+
 // ---- Reading the government text products ----
 
 const WEEK = ['SUNDAY', 'MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY'];
@@ -210,6 +236,12 @@ export function readBuoy(txt, spec = '') {
     water: temp && at(w) - at(temp) < 6 * HOUR ? Math.round(num(temp.WTMP) * 9 / 5 + 32) : null };
 }
 
+// The last 3 hours of a Scripps nearshore point, as surf in feet: [[ISO time, feet], ...].
+export function readNear(txt, factor) {
+  const row = k => txt.match(new RegExp(`\\n${k}\\[\\d+\\]\\n(.*)`))?.[1].split(',').map(Number) || [], h = row('waveHs'), p = row('waveTp');
+  return row('waveTime').map((t, i) => [new Date(t * 1000).toISOString(), round(breaking(h[i], p[i]) * FT * factor, 1)]).filter(x => x[1] > 0);
+}
+
 // ---- Fetching ----
 
 export const miles = (a, b) => Math.hypot(a.lat - b.lat, (a.lon - b.lon) * Math.cos(a.lat * RAD)) * 69;
@@ -236,8 +268,22 @@ export async function buoys(region, log = () => {}) {
   return Object.fromEntries(ids.map((id, i) => [id, got[i]]).filter(x => x[1]));
 }
 
+// Latest nearshore waves for a region's spots, which Scripps works out from the live buoys every hour: { spot id: readings }.
+export async function nearshore(region, log = () => {}) {
+  const base = 'https://thredds.cdip.ucsd.edu/thredds/dodsC/cdip/model/MOP_alongshore/', spots = region.spots.filter(s => T.NEAR[s.id]), out = {};
+  await pool(spots, 4, async s => {
+    const [point, factor] = T.NEAR[s.id], file = `${base}${point}_nowcast.nc`;
+    try {
+      const n = +(await get(file + '.dds', 'text')).match(/waveTime = (\d+)/)[1], cut = `[${n - 3}:1:${n - 1}]`;
+      const r = readNear(await get(`${file}.ascii?` + encodeURI(['waveTime', 'waveHs', 'waveTp'].map(v => v + cut).join()), 'text'), factor);
+      if (r.length) out[s.id] = r;
+    } catch (e) { log(`Nearshore ${point}: ${e.message}`); }
+  });
+  return out;
+}
+
 export async function build(region, log = () => {}, now = Date.now()) {
-  const { tz } = region, start = midnight(now, tz), nowHour = Math.floor((wall(now, tz) - start) / HOUR), sources = [];
+  const { tz } = region, start = midnight(now, tz), sources = [];
   const attempt = async (id, name, by, url, fn) => {
     try { const v = await fn(); sources.push({ id, name, by, url, ok: true }); return v; }
     catch (e) { log(`${region.id}, ${name}: ${e.message}`); sources.push({ id, name, by, url, ok: false, error: 'No data on this refresh' }); return null; }
@@ -280,6 +326,11 @@ export async function build(region, log = () => {}, now = Date.now()) {
     if (!Object.keys(b).length) throw new Error('no buoy answered');
     return b;
   });
+  const live = !spots.some(s => T.NEAR[s.id]) ? null : attempt('nearshore', 'Live nearshore waves', 'Scripps CDIP, from wave buoys', 'https://cdip.ucsd.edu/', async () => {
+    const n = await nearshore(region, log);
+    if (!Object.keys(n).length) throw new Error('no point answered');
+    return n;
+  });
   const srf = attempt('srf', 'Surf zone forecast', 'National Weather Service', 'https://www.weather.gov/beach/', async () => {
     const out = {};
     await pool([...new Set(spots.map(s => s.office))], 3, async o => {
@@ -311,38 +362,37 @@ export async function build(region, log = () => {}, now = Date.now()) {
     return out;
   });
 
-  const [W, A, T, B, F, N, P] = await Promise.all([waves, winds, tides, readings, srf, alerts, players]);
+  const [W, A, C, B, F, N, P, L] = await Promise.all([waves, winds, tides, readings, srf, alerts, players, live]);
   if (!Object.keys(W).length) throw new Error('No wave model could be reached');
 
   const out = spots.map((s, k) => {
     const t = tuned(s, region.id), weight = Object.fromEntries(MODELS.map(m => [m.id, m.weight]));
     const perModel = Object.entries(W).map(([id, x]) => ({ id, hours: Array.from({ length: HOURS }, (_, i) => { const list = swells(x[k], i); return { list, weight: weight[id], ft: surf(list, t, id) }; }) }));
-    const h = { surf: [], swell: [], period: [], dir: [], wind: [], gust: [], from: [], score: [] };
-    const curve = T?.[s.tide] || null;
+    const h = { raw: [], rest: [], swell: [], period: [], dir: [], wind: [], gust: [], from: [], score: [] };
+    const curve = C?.[s.tide] || null;
     for (let i = 0; i < HOURS; i++) {
       const m = perModel.map(x => x.hours[i]).filter(x => x.ft != null), ft = average(m.map(x => ({ v: x.ft, weight: x.weight }))), main = ft == null ? null : mainSwell(m, ft, t);
-      h.surf.push(round(ft, 1)); h.swell.push(round(main?.h, 1)); h.period.push(round(main?.t, 0)); h.dir.push(main?.d ?? null);
+      h.raw.push(round(ft, 1)); h.swell.push(round(main?.h, 1)); h.period.push(round(main?.t, 0)); h.dir.push(main?.d ?? null);
       const air = WINDS.filter(m => A[m.id]).map(m => ({ ...A[m.id][k], weight: m.weight })).filter(x => x.wind_speed_10m[i] != null && x.wind_direction_10m[i] != null);
       const mph = average(air.map(x => ({ v: x.wind_speed_10m[i], weight: x.weight }))), from = meanDir(air.map(x => x.wind_direction_10m[i]));
       h.wind.push(round(mph, 0)); h.gust.push(round(mean(known(air.map(x => x.wind_gusts_10m[i]))), 0)); h.from.push(from);
       let level = null;
       if (curve) { const near = curve.filter(t => Math.abs(t[0] - i * 60) < 1000).map(t => t[1]), v = tideAt(curve, i * 60 + 30); if (v != null && near.length > 1) level = (v - Math.min(...near)) / (Math.max(...near) - Math.min(...near)); }
-      h.score.push(ft == null || mph == null ? null : round(sizeScore(ft) * windScore(mph, windKind(mph, from, s.faces)) * tideScore(level, s.best), 2));
+      h.rest.push(mph == null ? null : round(windScore(mph, windKind(mph, from, s.faces)) * tideScore(level, s.best), 3)); // everything in the rating but size
     }
     const cams = s.cams.map(c => c.type !== 'windy' ? c : P?.[c.ref]?.play ? { ...c, play: P[c.ref].play, page: P[c.ref].page || c.page } : { ...c, type: 'link' });
     // A spot with no cam borrows the nearest one that needs no lookup.
     const near = cams.length ? null : REGIONS.flatMap(g => g.spots).flatMap(o => o.cams.filter(c => c.type !== 'windy' && c.type !== 'link' && !c.shows.startsWith('Nearby')).map(cam => ({ name: o.name, miles: Math.round(miles(s, o)), cam }))).sort((a, b) => a.miles - b.miles)[0] || null;
     return { id: s.id, nearCam: near, name: s.name, lat: s.lat, lon: s.lon, faces: s.faces, window: s.window, exposure: s.exposure, bestTide: s.best, note: s.note, zone: s.zone, alertZone: s.alertZone, buoys: s.buoys, tide: s.tide, cams,
-      sun: suns[k], hours: h, days: daily(h.surf, suns[k]), models: Object.fromEntries(perModel.map(m => [m.id, daily(m.hours.map(x => x.ft), suns[k])])),
-      best: suns[k].map((x, d) => bestWindow(h.score, d, x, nowHour)), srf: F?.[s.id] || null };
+      sun: suns[k], hours: h, models: Object.fromEntries(perModel.map(m => [m.id, daily(m.hours.map(x => x.ft), suns[k])])), srf: F?.[s.id] || null };
   });
-  const order = [...MODELS, ...WINDS].map(m => m.id).concat('srf', 'alerts', 'tides', 'buoys', 'windy');
+  const order = [...MODELS, ...WINDS].map(m => m.id).concat('srf', 'alerts', 'tides', 'buoys', 'nearshore', 'windy');
   sources.sort((x, y) => order.indexOf(x.id) - order.indexOf(y.id));
-  return { sig: signature(region), every: region.every, region: region.id, name: region.name, tz, made: new Date(now).toISOString(), start: new Date(start).toISOString().slice(0, 10), models: MODELS.filter(m => W[m.id]).map(({ id, name }) => ({ id, name })), sources, spots: out, tides: T || {}, buoys: B || {}, alerts: N };
+  return correct({ sig: signature(region), every: region.every, region: region.id, name: region.name, tz, made: new Date(now).toISOString(), start: new Date(start).toISOString().slice(0, 10), models: MODELS.filter(m => W[m.id]).map(({ id, name }) => ({ id, name })), sources, spots: out, tides: C || {}, buoys: B || {}, alerts: N }, L || {}, now);
 }
 
 // A region is refetched early when its spots, cams or this file's data shape change.
-const SHAPE = 3;
+const SHAPE = 4;
 export const signature = region => createHash('sha1').update(SHAPE + JSON.stringify([region, T.DEFAULT, T.REGION[region.id], T.MODEL[region.id], region.spots.map(s => T.SPOTS[s.id])])).digest('hex').slice(0, 12);
 export const due = (region, old, now = Date.now()) => !old || old.sig !== signature(region) || now - Date.parse(old.made) > (region.every - 0.8) * HOUR;
 

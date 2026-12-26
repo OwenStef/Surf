@@ -7,6 +7,8 @@ Compares 4 free wave models, 3 wind models, the US National Weather Service, NOA
 - **Refresh:** GitHub Actions refreshes forecasts on a schedule and buoy readings hourly. No AI calls are used.
 - **Height record:** each refresh saves the app's surf height next to the Weather Service's in `data/heights.json` on the live site, for about two months, plus what each model said 3 and 6 days ahead. It is used to correct spots that run high or low.
 - **Height corrections:** `tuning.mjs` holds them. They come from a backtest on 64 NOAA buoys, Scripps (CDIP) nearshore wave records at the California spots, and past Weather Service surf forecasts, over 10 Nov to 24 Dec 2026 and 1 Jul to 14 Aug 2026. The data and scripts are in `backtest/` on the branch `claude/project-thread-96bkqx`. These records are close to the beach but are not measured surf.
+- **Live correction:** every hour, the surf at most California spots moves toward the latest Scripps (CDIP) nearshore nowcast, which is worked out from live wave buoys. The change fades over about two days. `NEAR` and `LIVE` in `tuning.mjs` hold the points and strength. In the region files, `hours.surf` is corrected and `hours.raw` is not, and the height record uses the uncorrected value.
+- **Your size range:** set on the Surf or Week screen and saved on the device. `hours.rest` is the wind and tide part of each hour's rating, and the page multiplies it by the size score.
 - **Run it at home:** install Node 20 or newer, then `npm start`.
 - **Windy cams:** save a free Windy Webcams key as the Actions secret `WINDY_API_KEY`. It is used only during the refresh.
 

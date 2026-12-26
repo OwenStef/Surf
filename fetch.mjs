@@ -1,7 +1,7 @@
 // Writes fresh forecasts to public/data/. A region whose models all fail keeps its old file.
-// Usage: node fetch.mjs   for regions that are due, node fetch.mjs region ...   for some now, or   node fetch.mjs --buoys   to update only the buoy readings
+// Usage: node fetch.mjs   for regions that are due, node fetch.mjs region ...   for some now, or   node fetch.mjs --buoys   to update only the buoy readings and the live correction
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
-import { build, buoys, due, summary, REGIONS } from './engine.mjs';
+import { build, buoys, correct, due, nearshore, summary, REGIONS } from './engine.mjs';
 import { update } from './heights.mjs';
 const args = process.argv.slice(2), only = args.includes('--buoys'), want = args.filter(a => a !== '--buoys'), dir = new URL('./public/data/', import.meta.url);
 const file = g => new URL(g.id + '.json', dir), old = g => readFile(file(g), 'utf8').then(JSON.parse).catch(() => null), say = m => console.error(m);
@@ -13,14 +13,17 @@ for (const g of REGIONS) {
     const was = await old(g);
     if (only) {
       if (!was) continue;
-      const b = await buoys(g, say);
-      await writeFile(file(g), JSON.stringify({ ...was, buoys: { ...was.buoys, ...b } }));
-      console.log(`${g.name}: ${Object.keys(b).length} buoys`);
+      const [b, near] = await Promise.all([buoys(g, say), nearshore(g, say)]);
+      await writeFile(file(g), JSON.stringify(correct({ ...was, buoys: { ...was.buoys, ...b } }, near)));
+      console.log(`${g.name}: ${Object.keys(b).length} buoys, ${Object.keys(near).length} nearshore points`);
       continue;
     }
     if (!want.length && !due(g, was)) continue;
     const d = await build(g, say);
     d.buoys = { ...was?.buoys, ...d.buoys }; // a buoy that did not answer keeps its last reading, which the page shows with its age
+    // Same for a nearshore point: its last readings still correct the hours near them.
+    const kept = Object.fromEntries((was?.spots || []).filter(s => s.near && !d.spots.find(x => x.id === s.id)?.near).map(s => [s.id, s.near]));
+    if (Object.keys(kept).length) correct(d, kept);
     await writeFile(file(g), JSON.stringify(d));
     console.log(`${g.name}: ${g.spots.length} spots, ${d.sources.filter(s => s.ok).length} of ${d.sources.length} sources`);
     await new Promise(r => setTimeout(r, g.spots.length * 700)); // Open-Meteo's free limit is 600 calls a minute, and a spot costs about 6

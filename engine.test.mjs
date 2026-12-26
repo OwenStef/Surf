@@ -103,3 +103,21 @@ test('height corrections name real spots, regions and models, and stay in a sane
   for (const m of Object.values(T.MODEL)) assert.deepEqual(Object.keys(m).sort(), MODELS.map(x => x.id).sort());
   for (const g of e.REGIONS) for (const s of g.spots) { const t = e.tuned(s, g.id); assert.ok(t.scale > 0 && Number.isFinite(t.scale), s.id); }
 });
+test('live correction moves nearby hours, fades out, and can run again', () => {
+  const now = Date.parse('2026-12-26T20:00:00Z'), raw = Array(240).fill(4), sun = Array.from({ length: 10 }, () => [440, 1020]); // noon in California
+  const make = () => ({ tz: TZ, start: '2026-12-26', spots: [{ id: 'x', sun, hours: { raw, rest: Array(240).fill(1) } }] });
+  const read = [['2026-12-26T19:00:00Z', 6]], d = e.correct(make(), { x: read }, now), s = d.spots[0];
+  near(s.hours.surf[11], 4 * 1.5 ** .95, .06); assert.ok(s.hours.surf[17] < s.hours.surf[11] && s.hours.surf[17] > 4.5); near(s.hours.surf[90], 4, .1);
+  assert.deepEqual(s.hours.raw, raw); assert.ok(s.days[0] > 5); assert.ok(s.live.change > .4); assert.ok(s.best[0].from >= 12);
+  assert.deepEqual(e.correct(structuredClone(d), {}, now).spots[0].hours.surf, s.hours.surf); // the kept reading gives the same answer
+  assert.deepEqual(e.correct(structuredClone(d), {}, now + 13 * 36e5).spots[0].hours.surf, raw); // an old reading is dropped
+  assert.equal(e.gap([4], [[0, 400]]), .7); assert.equal(e.gap([null], [[0, 4]]), null); assert.equal(e.correct(make(), {}, now).spots[0].live, null);
+});
+test('nearshore readings become surf in feet', () => {
+  const t = 'Dataset {\n}\n---\nwaveTime[2]\n1798311600, 1798315200\n\nwaveHs[2]\n1.5, NaN\n\nwaveTp[2]\n14.0, 14.0\n';
+  assert.deepEqual(e.readNear(t, 1), [['2026-12-26T19:00:00.000Z', 7.5]]); assert.deepEqual(e.readNear('Error {', 1), []);
+});
+test('live correction points name real California spots', async () => {
+  const T = await import('./tuning.mjs'), ids = new Set(e.REGIONS.filter(g => g.area === 'California').flatMap(g => g.spots.map(s => s.id)));
+  for (const [id, [point, factor]] of Object.entries(T.NEAR)) { assert.ok(ids.has(id), id); assert.match(point, /^[A-Z]{1,2}\d{3,4}$/); assert.ok(factor > .2 && factor < 1.5, id); }
+});
