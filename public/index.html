@@ -61,7 +61,7 @@ const LS=(k,v)=>{try{if(v===undefined)return JSON.parse(localStorage.getItem('su
 const S=Object.assign({sort:'best',fav:[],region:'bay',lo:3.5,hi:8},LS('prefs'));
 // Accounts are optional and use Firebase. These two values are public by design: firestore.rules is what keeps each person's settings private.
 // While they are empty the Account tab is hidden and nothing is sent anywhere.
-const FB={key:'',project:''};
+const FB={key:'AIzaSyD1dsZBbyDhR2s0fSoQcil1o8pFkotJTW0',project:'sandbar-e7c0f'};
 let D,REG=[],day=0,today=0,now=0,camOn=new Set();
 // Times: every hour is counted from local midnight on the first forecast day, in the region's own time zone.
 const clock=()=>{const p=Object.fromEntries(new Intl.DateTimeFormat('en-CA',{timeZone:D.tz,hourCycle:'h23',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'}).formatToParts(new Date()).map(x=>[x.type,x.value]));return(Date.UTC(p.year,p.month-1,p.day,p.hour,p.minute)-Date.parse(D.start+'T00:00Z'))/6e4};
