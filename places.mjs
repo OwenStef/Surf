@@ -244,6 +244,10 @@ surfers-beach-half-moon-bay|Beside the harbor wall, which blocks most northwest 
 half-moon-bay-state-beach|Long open beach break with a steep shorebreak and strong currents.
 stinson-beach|A wide, gentle beach sheltered from northwest swell. Smaller than Ocean Beach on most days.
 bolinas|Long, slow waves near the lagoon mouth. Sheltered from most northwest swell, and good for longboards and learning.
+pipeline-oahu|A powerful wave breaking over a shallow reef, with a crowded and skilled lineup. Experts only.
+waimea-bay-oahu|A big-wave spot in winter with a dangerous shorebreak. Experts only when there is surf.
+sandy-beach-oahu|A hard shorebreak in very shallow water, known for neck and back injuries. Experts only.
+the-wedge-newport-beach|Waves bounce off the jetty into a steep, heavy shorebreak known for injuries. Experts only.
 rodeo-beach-marin|Steep pebble beach in the Marin Headlands with a strong shorebreak. Exposed to west swell.
 `;
 

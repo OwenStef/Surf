@@ -9,16 +9,21 @@ export const round = (x, d = 1) => x == null || !isFinite(x) ? null : +x.toFixed
 const mean = a => a.length ? a.reduce((x, y) => x + y) / a.length : null;
 const known = a => a.filter(x => x != null);
 
-async function get(url, type = 'json', headers = {}) {
+// A site that hangs 3 times in a row is left alone for the rest of the run, so one dead source cannot hold up the others.
+const hung = {}, HANGS = 3;
+export async function get(url, type = 'json', headers = {}) {
+  const { host } = new URL(url);
   let err;
   for (let i = 0; i < 4; i++) {
+    if (hung[host] >= HANGS) throw err ?? new Error(`${host} is not answering`);
     try {
       const r = await fetch(url, { headers: { 'User-Agent': 'surf-forecast-app/1.0', Accept: type === 'json' ? 'application/json' : '*/*', ...headers }, signal: AbortSignal.timeout(30000) });
+      hung[host] = 0;
       if (r.ok) return await r[type]();
       const body = (await r.text()).slice(0, 160);
       err = new Error(`HTTP ${r.status} ${body}`);
       if ((r.status < 500 && r.status !== 429) || /daily/i.test(body)) break;
-    } catch (e) { err = e; }
+    } catch (e) { err = e; if (e.name === 'TimeoutError') hung[host] = (hung[host] || 0) + 1; }
     await new Promise(s => setTimeout(s, 3000 * (i + 1) ** 2));
   }
   throw err;
@@ -65,16 +70,18 @@ export const windKind = (mph, from, faces) => mph < 5 ? 'light' : apart(from, fa
 // Every swell one model reports for one hour. A model with no separate swells gives its whole sea as one.
 export function swells(m, i) {
   const at = k => m[k]?.[i] ?? null, out = [];
+  // Waves with a height but no period or direction are unknown, not flat.
+  const done = keys => !out.length && keys.some(k => at(k) > 0) ? null : out;
   const add = (h, t, d) => { if (h != null && t != null && d != null && h > 0 && t > 0) out.push({ h, t, d }); };
   if (at('swell_wave_height') != null) {
     add(at('swell_wave_height'), at('swell_wave_peak_period') ?? at('swell_wave_period'), at('swell_wave_direction'));
     add(at('secondary_swell_wave_height'), at('secondary_swell_wave_period'), at('secondary_swell_wave_direction'));
     add(at('wind_wave_height'), at('wind_wave_period'), at('wind_wave_direction'));
-    return out;
+    return done(['swell_wave_height', 'secondary_swell_wave_height', 'wind_wave_height']);
   }
   if (at('wave_height') == null) return null; // no data, which is not the same as no surf
   add(at('wave_height'), at('wave_peak_period') ?? at('wave_period'), at('wave_direction'));
-  return out;
+  return done(['wave_height']);
 }
 
 // Corrections found by comparing past forecasts with measurements: one scale and one long-period growth for a spot, and one factor for a model.
@@ -170,7 +177,9 @@ export function correct(data, near = {}, now = Date.now()) {
   for (const s of data.spots) {
     const h = s.hours;
     if (!h.raw) continue; // a file from before this correction
-    if (near[s.id]?.length) s.near = near[s.id];
+    // A reading from the future is a mistake at the source, so it is ignored.
+    const ok = near[s.id]?.filter(([t]) => Date.parse(t) <= now + HOUR);
+    if (ok?.length) s.near = ok;
     const last = s.near?.at(-1), at = last ? hourOf(Date.parse(last[0])) : 0;
     const g = last && now - Date.parse(last[0]) < 12 * HOUR ? gap(h.raw, s.near.map(([t, ft]) => [hourOf(Date.parse(t)), ft])) : null;
     h.surf = h.raw.map((ft, i) => ft == null || g == null ? ft : round(ft * Math.exp(g * T.LIVE.gain * Math.exp(-Math.abs(i - at) / T.LIVE.fade)), 1));
@@ -239,7 +248,7 @@ export function readBuoy(txt, spec = '') {
 // The last 3 hours of a Scripps nearshore point, as surf in feet: [[ISO time, feet], ...].
 export function readNear(txt, factor) {
   const row = k => txt.match(new RegExp(`\\n${k}\\[\\d+\\]\\n(.*)`))?.[1].split(',').map(Number) || [], h = row('waveHs'), p = row('waveTp');
-  return row('waveTime').map((t, i) => [new Date(t * 1000).toISOString(), round(breaking(h[i], p[i]) * FT * factor, 1)]).filter(x => x[1] > 0);
+  return row('waveTime').map((t, i) => [new Date(t * 1000).toISOString(), h[i] < 15 && p[i] < 30 ? round(breaking(h[i], p[i]) * FT * factor, 1) : 0]).filter(x => x[1] > 0); // bigger than that is a broken reading
 }
 
 // ---- Fetching ----
@@ -282,7 +291,11 @@ export async function nearshore(region, log = () => {}) {
   return out;
 }
 
-export async function build(region, log = () => {}, now = Date.now()) {
+// Tide times from an older file, moved to count from this file's first midnight.
+export const oldTides = (was, start) => Object.fromEntries(Object.entries(was?.tides || {}).map(([id, t]) => [id, t.map(([m, ft, k]) => [m - (start - Date.parse(was.start)) / 60e3, ft, k])]).filter(([, t]) => t.at(-1)?.[0] > 2 * 1440));
+
+// was = the last forecast for this region, which fills in tides and alerts when their source does not answer.
+export async function build(region, log = () => {}, now = Date.now(), was = null) {
   const { tz } = region, start = midnight(now, tz), sources = [];
   const attempt = async (id, name, by, url, fn) => {
     try { const v = await fn(); sources.push({ id, name, by, url, ok: true }); return v; }
@@ -300,7 +313,7 @@ export async function build(region, log = () => {}, now = Date.now()) {
     await pool(list, 2, m => attempt(m.id, m.name, m.by, 'https://open-meteo.com/', async () => {
       if (all instanceof Error && /daily/i.test(all.message)) throw new Error('daily limit');
       const got = (all instanceof Error ? await ask(host, points, vars, [m.id]) : all).map(x => pick(x.hourly, m.id, vars, start));
-      if (!got.some(x => x[vars[0]].some(v => v != null))) throw new Error('no usable values');
+      if (!got.some(x => known(x[vars[0]].slice(0, 48)).length >= 24)) throw new Error('no usable values');
       raw[m.id] = got;
     }));
     return raw;
@@ -362,14 +375,16 @@ export async function build(region, log = () => {}, now = Date.now()) {
     return out;
   });
 
-  const [W, A, C, B, F, N, P, L] = await Promise.all([waves, winds, tides, readings, srf, alerts, players, live]);
+  const [W, A, C0, B, F, N0, P, L] = await Promise.all([waves, winds, tides, readings, srf, alerts, players, live]);
   if (!Object.keys(W).length) throw new Error('No wave model could be reached');
+  if (!Object.keys(A).length) throw new Error('No wind model could be reached'); // nothing could be rated, so the last forecast is better
+  const C = { ...oldTides(was, start), ...C0 }, still = N0 ? [] : (was?.alerts || []).filter(a => Date.parse(a.ends) > now), N = N0 ?? (still.length ? still : null);
 
   const out = spots.map((s, k) => {
     const t = tuned(s, region.id), weight = Object.fromEntries(MODELS.map(m => [m.id, m.weight]));
     const perModel = Object.entries(W).map(([id, x]) => ({ id, hours: Array.from({ length: HOURS }, (_, i) => { const list = swells(x[k], i); return { list, weight: weight[id], ft: surf(list, t, id) }; }) }));
     const h = { raw: [], rest: [], swell: [], period: [], dir: [], wind: [], gust: [], from: [], score: [] };
-    const curve = C?.[s.tide] || null;
+    const curve = C[s.tide] || null;
     for (let i = 0; i < HOURS; i++) {
       const m = perModel.map(x => x.hours[i]).filter(x => x.ft != null), ft = average(m.map(x => ({ v: x.ft, weight: x.weight }))), main = ft == null ? null : mainSwell(m, ft, t);
       h.raw.push(round(ft, 1)); h.swell.push(round(main?.h, 1)); h.period.push(round(main?.t, 0)); h.dir.push(main?.d ?? null);
@@ -388,7 +403,7 @@ export async function build(region, log = () => {}, now = Date.now()) {
   });
   const order = [...MODELS, ...WINDS].map(m => m.id).concat('srf', 'alerts', 'tides', 'buoys', 'nearshore', 'windy');
   sources.sort((x, y) => order.indexOf(x.id) - order.indexOf(y.id));
-  return correct({ sig: signature(region), every: region.every, region: region.id, name: region.name, tz, made: new Date(now).toISOString(), start: new Date(start).toISOString().slice(0, 10), models: MODELS.filter(m => W[m.id]).map(({ id, name }) => ({ id, name })), sources, spots: out, tides: C || {}, buoys: B || {}, alerts: N }, L || {}, now);
+  return correct({ sig: signature(region), every: region.every, region: region.id, name: region.name, tz, made: new Date(now).toISOString(), start: new Date(start).toISOString().slice(0, 10), models: MODELS.filter(m => W[m.id]).map(({ id, name }) => ({ id, name })), sources, spots: out, tides: C, buoys: B || {}, alerts: N }, L || {}, now);
 }
 
 // A region is refetched early when its spots, cams or this file's data shape change.

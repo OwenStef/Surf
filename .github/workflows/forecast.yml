@@ -31,7 +31,12 @@ jobs:
         run: |
           mkdir -p public/data
           for id in $(node -e "import('./places.mjs').then(m => console.log(m.REGIONS.map(g => g.id).join(' ')))"); do
-            curl -fsS --max-time 30 -o "public/data/$id.json" "$SITE/data/$id.json" || rm -f "public/data/$id.json"
+            code=$(curl -sS --retry 4 --retry-all-errors --max-time 30 -o "public/data/$id.json" -w '%{http_code}' "$SITE/data/$id.json" || true)
+            case "$code" in
+              200) echo "$id" >> /tmp/online.txt ;;
+              404) rm -f "public/data/$id.json" ;;
+              *) echo "Could not read $id: $code"; exit 1 ;;
+            esac
           done
           # The height record exists only online, so stop here instead of publishing without it. A 404 means it has not started yet.
           code=$(curl -sS --retry 4 --retry-all-errors --max-time 30 -o /tmp/heights.json -w '%{http_code}' "$SITE/data/heights.json" || true)
@@ -49,6 +54,12 @@ jobs:
           want=""
           if [ "$SCHEDULE" = "53 * * * *" ]; then want="--buoys"; fi
           node fetch.mjs $want || ls public/data/*.json | grep -qvE '(regions|heights).json'
+      - name: Check that nothing online would disappear
+        run: |
+          touch /tmp/online.txt
+          for id in regions $(cat /tmp/online.txt); do
+            node -e "const d = JSON.parse(require('fs').readFileSync('public/data/$id.json')); if (!(d.spots || d).length) throw Error('empty')" || { echo "$id is missing or broken, so nothing is published"; exit 1; }
+          done
       - uses: actions/upload-pages-artifact@v5
         with:
           path: public

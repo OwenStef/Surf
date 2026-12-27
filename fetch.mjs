@@ -19,7 +19,7 @@ for (const g of REGIONS) {
       continue;
     }
     if (!want.length && !due(g, was)) continue;
-    const d = await build(g, say);
+    const d = await build(g, say, Date.now(), was);
     d.buoys = { ...was?.buoys, ...d.buoys }; // a buoy that did not answer keeps its last reading, which the page shows with its age
     // Same for a nearshore point: its last readings still correct the hours near them.
     const kept = Object.fromEntries((was?.spots || []).filter(s => s.near && !d.spots.find(x => x.id === s.id)?.near).map(s => [s.id, s.near]));
