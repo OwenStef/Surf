@@ -313,7 +313,11 @@ export async function warnings(region) {
   return j.features.map(({ properties: p }) => ({ event: p.event, area: p.areaDesc, text: p.description, action: p.instruction, ends: p.ends || p.expires, zones: (p.geocode?.UGC || []).filter(z => zones.includes(z)) }));
 }
 
-export async function build(region, log = () => {}, now = Date.now()) {
+// Tide times from an older file, moved to count from this file's first midnight.
+export const oldTides = (was, start) => Object.fromEntries(Object.entries(was?.tides || {}).map(([id, t]) => [id, t.map(([m, ft, k]) => [m - (start - Date.parse(was.start)) / 60e3, ft, k])]).filter(([, t]) => t.at(-1)?.[0] > 2 * 1440));
+
+// was = the last forecast for this region, which fills in tides and alerts when their source does not answer.
+export async function build(region, log = () => {}, now = Date.now(), was = null) {
   const { tz } = region, start = midnight(now, tz), sources = [];
   const attempt = async (id, name, by, url, fn) => {
     try { const v = await fn(); sources.push({ id, name, by, url, ok: true }); return v; }
