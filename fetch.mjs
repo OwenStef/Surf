@@ -1,7 +1,7 @@
 // Writes fresh forecasts to public/data/. A region whose models all fail keeps its old file.
-// Usage: node fetch.mjs   for regions that are due, node fetch.mjs region ...   for some now, or   node fetch.mjs --buoys   to update only the buoy readings and the live correction
+// Usage: node fetch.mjs   for regions that are due, node fetch.mjs region ...   for some now, or   node fetch.mjs --buoys   to update only the buoy readings, the live correction and the Weather Service alerts
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
-import { build, buoys, correct, due, nearshore, summary, REGIONS } from './engine.mjs';
+import { build, buoys, correct, due, nearshore, summary, surfZones, warnings, REGIONS } from './engine.mjs';
 import { update } from './heights.mjs';
 const args = process.argv.slice(2), only = args.includes('--buoys'), want = args.filter(a => a !== '--buoys'), dir = new URL('./public/data/', import.meta.url);
 const file = g => new URL(g.id + '.json', dir), old = g => readFile(file(g), 'utf8').then(JSON.parse).catch(() => null), say = m => console.error(m);
@@ -13,8 +13,12 @@ for (const g of REGIONS) {
     const was = await old(g);
     if (only) {
       if (!was) continue;
-      const [b, near] = await Promise.all([buoys(g, say), nearshore(g, say)]);
-      await writeFile(file(g), JSON.stringify(correct({ ...was, buoys: { ...was.buoys, ...b } }, near)));
+      // Regions that refresh rarely also get a new Weather Service surf forecast once theirs is 12 hours old.
+      const issued = Math.max(0, ...was.spots.map(s => Date.parse(s.srf?.issued) || 0)), stale = g.every > 24 && Date.now() - issued > 12 * 36e5;
+      const [b, near, alerts, srf] = await Promise.all([buoys(g, say), nearshore(g, say),
+        warnings(g).catch(e => say(`${g.name}, alerts: ${e.message}`)), stale ? surfZones(g, Date.parse(was.start), say).catch(e => say(`${g.name}, surf zones: ${e.message}`)) : null]);
+      for (const s of was.spots) if (srf?.[s.id]) s.srf = srf[s.id];
+      await writeFile(file(g), JSON.stringify(correct({ ...was, buoys: { ...was.buoys, ...b }, ...(alerts && { alerts, checked: new Date().toISOString() }) }, near)));
       console.log(`${g.name}: ${Object.keys(b).length} buoys, ${Object.keys(near).length} nearshore points`);
       continue;
     }

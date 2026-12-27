@@ -1,8 +1,8 @@
 name: Refresh forecasts
 on:
   schedule:
-    - cron: '23 */3 * * *' # fetches regions that are due: Bay Area every 3 hours, other California 6, other coasts 24
-    - cron: '53 * * * *' # buoy readings and the live correction only, no Open-Meteo calls
+    - cron: '23 */3 * * *' # fetches regions that are due: Bay Area every 3 hours, other California 6, other coasts 72
+    - cron: '53 * * * *' # buoy readings, the live correction and Weather Service alerts only, no Open-Meteo calls
   push:
     branches: [main]
   workflow_dispatch:
