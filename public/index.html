@@ -47,15 +47,21 @@ select{background:var(--fill);border:0;border-radius:12px;padding:0 12px;font-we
 .week td button{display:block;position:relative;width:100%;border-radius:8px;font-weight:600;font-size:13px;letter-spacing:-.02em}.week .tag{padding:0}.week .top{box-shadow:inset 0 0 0 2.5px var(--ink)}.week sup{position:absolute;top:1px;right:3px;font-size:11px;line-height:1.2}
 pre{white-space:pre-wrap;overflow-wrap:anywhere;font:16px/1.55 Barlow,system-ui,sans-serif;max-width:72ch}summary{min-height:44px;padding:10px 0;font-weight:600;cursor:pointer}
 nav{position:fixed;z-index:5;inset:auto 0 0;background:var(--bg);box-shadow:0 -1px 0 var(--line);display:flex;justify-content:center;padding-bottom:env(safe-area-inset-bottom)}nav a{flex:1 1 0;max-width:150px;text-align:center;padding:9px 2px 8px;font-size:13px;color:var(--soft);text-decoration:none;font-weight:600}nav svg{display:block;margin:0 auto 2px;width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}nav a[aria-current]{color:var(--sea)}
+.form{max-width:420px;margin-top:24px}.form label{display:block;font-weight:600;margin-bottom:14px}.form input{display:block;font:inherit;font-size:17px;width:100%;min-height:50px;margin-top:4px;border:1px solid var(--soft);border-radius:14px;padding:0 14px;background:var(--bg);color:var(--ink)}
+.do{width:100%;min-height:50px;border-radius:14px;background:light-dark(#0b5563,#bdeef0);color:light-dark(#fff,#062026);font-weight:600}.do:disabled{opacity:.6}.txt{color:var(--sea);font-weight:600;text-decoration:underline;margin-right:20px}.msg{font-weight:600;margin:0 0 14px}.msg.bad{color:var(--hot)}
+@media(max-width:350px){nav a{font-size:12px;padding-inline:0}}
 </style></head><body>
 <main id="app"><div class="hero low"><div class="w"><h1>Sandbar</h1><p class="s">Loading the latest surf forecasts</p></div></div></main>
-<nav aria-label="Sections"><a href="#forecast"><svg viewBox="0 0 24 24"><path d="M2 17c3 0 4-9 10-9 4 0 5 4 2.5 4.500M2 21c3.5 0 3.5-2 7-2s3.5 2 7 2 3.5-2 6-2"/></svg>Surf</a><a href="#week"><svg viewBox="0 0 24 24"><path d="M4 5h16v15H4zM4 10h16M9.300 10v10M14.700 10v10M4 15h16"/></svg>Week</a><a href="#regions"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m16.5 16.5 4 4"/></svg>Regions</a><a href="#alerts"><svg viewBox="0 0 24 24"><path d="M12 4 2.8 19.500h18.400zM12 10v4M12 16.800v.2"/></svg>Alerts</a><a href="#sources"><svg viewBox="0 0 24 24"><path d="M5 20v-7M12 20V4M19 20v-10"/></svg>Sources</a></nav>
+<nav aria-label="Sections"><a href="#forecast"><svg viewBox="0 0 24 24"><path d="M2 17c3 0 4-9 10-9 4 0 5 4 2.5 4.500M2 21c3.5 0 3.5-2 7-2s3.5 2 7 2 3.5-2 6-2"/></svg>Surf</a><a href="#week"><svg viewBox="0 0 24 24"><path d="M4 5h16v15H4zM4 10h16M9.300 10v10M14.700 10v10M4 15h16"/></svg>Week</a><a href="#regions"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m16.5 16.5 4 4"/></svg>Regions</a><a href="#alerts"><svg viewBox="0 0 24 24"><path d="M12 4 2.8 19.500h18.400zM12 10v4M12 16.800v.2"/></svg>Alerts</a><a href="#sources"><svg viewBox="0 0 24 24"><path d="M5 20v-7M12 20V4M19 20v-10"/></svg>Sources</a><a href="#account" id="acctab" hidden><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 20.500c1-4.500 4-6 8-6s7 1.500 8 6"/></svg>Account</a></nav>
 <script>
 {
 const app=document.getElementById('app'),E=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const link=u=>/^https:\/\//.test(u)?E(u):'#sources';
 const LS=(k,v)=>{try{if(v===undefined)return JSON.parse(localStorage.getItem('surf-'+k));localStorage.setItem('surf-'+k,JSON.stringify(v))}catch{return null}};
 const S=Object.assign({sort:'best',fav:[],region:'bay',lo:3.5,hi:8},LS('prefs'));
+// Accounts are optional and use Firebase. These two values are public by design: firestore.rules is what keeps each person's settings private.
+// While they are empty the Account tab is hidden and nothing is sent anywhere.
+const FB={key:'',project:''};
 let D,REG=[],day=0,today=0,now=0,camOn=new Set();
 // Times: every hour is counted from local midnight on the first forecast day, in the region's own time zone.
 const clock=()=>{const p=Object.fromEntries(new Intl.DateTimeFormat('en-CA',{timeZone:D.tz,hourCycle:'h23',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'}).formatToParts(new Date()).map(x=>[x.type,x.value]));return(Date.UTC(p.year,p.month-1,p.day,p.hour,p.minute)-Date.parse(D.start+'T00:00Z'))/6e4};
@@ -112,7 +118,7 @@ function home(){
  <h1>${!w?`Daylight is nearly over ${d}`:w.score<.1?`Nowhere looks good ${d}`:`${E(top.name.split(',')[0])} looks best ${d}`}</h1>${w?`<div class="n big">${ft(at(top,w).surf)}</div><div class="s"><b>${span(w)}</b>: ${E(why(top,w).replace(/^[^,]+, /,''))}. ${updated()}</div>`:`<div class="s" style="margin-top:8px">Pick another day below. ${updated()}</div>`}`)+
  `<div class="w">${chips()}${sizes()}<div class="bar"><h2>Spots</h2><select id="sort" aria-label="Sort spots">${[['best','Best conditions'],['size','Biggest surf'],['north','North to south'],['name','Name']].map(([v,l])=>`<option value="${v}"${S.sort===v?' selected':''}>${l}</option>`).join('')}</select></div>
  <div class="list">${R.map(s=>{const w=s.best[day],a=main(s,day);return`<div class="row"><button class="go" data-go="${E(s.id)}"><span><h3>${E(s.name)}</h3><span class="s">${w?`${tag(w)} ${span(w)}<br>${E(windy(a.kind,a.wind))}${conf(s,day)?.ok===false?'<br>Models disagree':''}`:'No daylight left'}</span></span><span class="n">${ft(a?.surf??s.days[day])}</span>${strip(s,mx)}</button><button class="star" data-fav="${E(s.id)}" aria-pressed="${S.fav.includes(s.id)}" aria-label="Favorite ${E(s.name)}">${S.fav.includes(s.id)?'★':'☆'}</button></div>`}).join('')}</div>${key()}
- <p class="s">Large numbers are surf height at the best time of the day, from the average of ${D.models.length} wave models. Bars show each day's size, colored by its best window. Ratings and order follow your size, which is saved on this device.</p></div>`}
+ <p class="s">Large numbers are surf height at the best time of the day, from the average of ${D.models.length} wave models. Bars show each day's size, colored by its best window. Ratings and order follow your size, which is saved ${A?'to your account':'on this device'}.</p></div>`}
 
 function week(){const days=span10().slice(0,7),sc=(s,d)=>s.best[d]?.score??-1,hi=s=>Math.max(...days.map(d=>sc(s,d))),R=[...D.spots].sort((a,b)=>S.fav.includes(b.id)-S.fav.includes(a.id)||hi(b)-hi(a));
  const tops=days.map(d=>[...D.spots].sort((a,b)=>sc(b,d)-sc(a,d))[0]),k=days.reduce((a,_,i)=>sc(tops[i],days[i])>sc(tops[a],days[a])?i:a,0),s=tops[k],d=days[k],w=s.best[d];
@@ -174,24 +180,72 @@ function sources(){const ok=D.sources.filter(s=>s.ok).length;return hero(2,`<h1>
  <h2>Credits</h2><p>Wave and wind model data is from <a href="https://open-meteo.com/">Open-Meteo</a> (CC BY 4.0). Tides, buoys, alerts and surf zone forecasts are from NOAA. Each cam belongs to the owner named beside it. This is not an official forecast. Check conditions yourself before you paddle out.</p></div>`}
 
 function render(top){now=clock();today=Math.min(9,Math.max(0,Math.floor(now/1440)));day=Math.max(today,day);tune();
- const h=location.hash.slice(1),s=D.spots.find(x=>x.id===h),tab=s?'forecast':['week','regions','alerts','sources'].includes(h)?h:'forecast';
+ const h=location.hash.slice(1),s=D.spots.find(x=>x.id===h),tab=s?'forecast':['week','regions','alerts','sources','account'].includes(h)?h:'forecast';
  const keep=[...document.querySelectorAll('.chips')].map(c=>c.scrollLeft);
- app.innerHTML=s?spot(s):{forecast:home,week,regions,alerts,sources}[tab]();
+ app.innerHTML=s?spot(s):{forecast:home,week,regions,alerts,sources,account}[tab]();
  document.title=(s?s.name+' | ':'')+'Sandbar surf forecast';
  document.querySelectorAll('nav a').forEach(a=>a.hash==='#'+tab?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
  if(!top)document.querySelectorAll('.chips').forEach((c,i)=>c.scrollLeft=keep[i]||0)}
+// Accounts. The refresh token is kept on this device, and favorites, size range and sort order are copied to the account.
+let A=FB.key?LS('acct'):null,tok=null,tokWait=null,mode='in',msg='',bad=false,busy=false,pushing=null,timer=0,edits=0;
+const say=(m,b)=>{msg=m;bad=!!b},typing=()=>document.querySelector('[data-form]'),redraw=()=>{if(!D)return;const y=scrollY;render();scrollTo(0,y)};
+const SAID={EMAIL_EXISTS:'That email already has an account. Sign in instead.',INVALID_EMAIL:'That email address does not look right.',WEAK_PASSWORD:'Use a longer password, at least 6 characters.',PASSWORD_DOES_NOT_MEET_REQUIREMENTS:'Use a stronger password.',INVALID_LOGIN_CREDENTIALS:'That email and password do not match.',INVALID_PASSWORD:'That email and password do not match.',EMAIL_NOT_FOUND:'That email and password do not match.',USER_DISABLED:'This account has been turned off.',TOO_MANY_ATTEMPTS_TRY_LATER:'Too many tries. Wait a few minutes, then try again.'};
+const GONE=['TOKEN_EXPIRED','USER_NOT_FOUND','USER_DISABLED','INVALID_REFRESH_TOKEN','INVALID_ID_TOKEN'];
+const said=e=>SAID[e.code]||(e.code?'Something went wrong. Try again in a minute.':'Could not connect. Check your connection, then try again.');
+const call=async(u,o)=>{const r=await fetch(u,o),j=await r.json().catch(()=>({}));if(!r.ok)throw Object.assign(Error(j.error?.message||r.status),{code:String(j.error?.message||r.status).split(/[ :]/)[0],status:r.status});return j};
+const auth=(what,body)=>call(`https://identitytoolkit.googleapis.com/v1/accounts:${what}?key=${FB.key}`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+const drop=()=>{A=tok=null;clearTimeout(timer);LS('acct',null);LS('unsent',null)};
+// merge stays set until this device's settings have been joined with the ones already in the account.
+const hold=(j,merge)=>{A={id:j.localId,email:j.email,refresh:j.refreshToken,merge};tok={id:j.localId,t:j.idToken,until:Date.now()+(j.expiresIn-120)*1e3};LS('acct',A)};
+const token=()=>{if(tok&&tok.id===A.id&&tok.until>Date.now())return Promise.resolve(tok.t);
+ const me=A;return tokWait||=call(`https://securetoken.googleapis.com/v1/token?key=${FB.key}`,{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams({grant_type:'refresh_token',refresh_token:me.refresh})}).then(j=>{if(A!==me)throw Error('Signed out');me.refresh=j.refresh_token;LS('acct',me);tok={id:me.id,t:j.id_token,until:Date.now()+(j.expires_in-120)*1e3};return tok.t}).finally(()=>tokWait=null)};
+const cloud=async o=>call(`https://firestore.googleapis.com/v1/projects/${FB.project}/databases/(default)/documents/users/${A.id}`,{...o,headers:{Authorization:'Bearer '+await token(),'Content-Type':'application/json'}});
+// Anything the account sends back is checked before it is used.
+const take=(p,both)=>{if(!p||typeof p!=='object')return;const f=(Array.isArray(p.fav)?p.fav:[]).filter(x=>typeof x==='string').slice(0,300);S.fav=both?[...new Set([...f,...S.fav])]:f;if(p.lo>0&&p.hi>p.lo&&p.hi<=20)S.lo=p.lo,S.hi=p.hi;if(['best','size','north','name'].includes(p.sort))S.sort=p.sort;save()};
+const lost=e=>{if(!GONE.includes(e.code)||!A)return false;drop();mode='in';say('You have been signed out. Sign in again to keep saving to your account.',1);return true};
+const stored=async()=>{let j;try{j=await cloud()}catch(e){if(e.status===404)return null;throw e}try{return JSON.parse(j.fields.prefs.stringValue)}catch{return null}};
+const push=()=>pushing||=(async()=>{try{if(A?.merge){const me=A,p=await stored();if(A!==me)return;take(p,1);A.merge=false;LS('acct',A);LS('unsent',true);edits++}
+ while(A&&LS('unsent')){const n=edits;await cloud({method:'PATCH',keepalive:true,body:JSON.stringify({fields:{prefs:{stringValue:JSON.stringify({fav:S.fav,lo:S.lo,hi:S.hi,sort:S.sort})}}})});if(n===edits)LS('unsent',null)}}finally{pushing=null}})();
+const pull=async()=>{const n=edits,me=A,p=await stored();if(A===me&&n===edits)take(p)};
+// On opening the app: send changes that never reached the account, otherwise load what other devices saved.
+const sync=async()=>{if(!A)return;try{await(A.merge||LS('unsent')?push():pull());if(!typing())redraw()}catch(e){console.error(e);if(lost(e))redraw()}};
+const keep=()=>{save();if(!A)return;edits++;LS('unsent',true);clearTimeout(timer);timer=setTimeout(()=>push().catch(e=>{console.error(e);if(lost(e))redraw()}),800)};
+function account(){const note=msg?`<p class="msg${bad?' bad':''}" role="status">${E(msg)}</p>`:'',off=busy?' disabled':'',
+ field=(l,n,t,a,x='')=>`<label>${l}<input name="${n}" type="${t}" autocomplete="${a}" required ${x}></label>`,mail=field('Email','email','email','username','autocapitalize="none" spellcheck="false" maxlength="200"');
+ const top=(h,p)=>hero(2,`<h1>${h}</h1><p class="s" style="margin:6px 0 0">${p}</p>`,1);
+ if(!FB.key)return top('Accounts are not set up yet','Favorites are saved on this device.');
+ if(A&&mode==='del')return top('Delete your account','This cannot be undone.')+`<div class="w"><form class="form" data-form="del">${note}<p>This deletes your account and the settings saved in it. Favorites stay on this device.</p>${field('Password','password','password','current-password')}<button class="do"${off}>Delete my account</button><p><button type="button" class="txt" data-mode="in">Cancel</button></p></form></div>`;
+ if(A)return top('You are signed in',E(A.email))+`<div class="w"><div class="form">${note}<p>${S.fav.length} favorite${S.fav.length===1?'':'s'}, your size range and your sort order are saved to your account. Sign in on another device to see them there.</p><button class="do" data-out="1"${off}>Sign out</button><p><button class="txt" data-mode="del">Delete account</button></p></div></div>`;
+ const up=mode==='up',re=mode==='reset';
+ return top(up?'Create your account':re?'Reset your password':'Sign in',re?'We will email you a link to choose a new one.':'Keep your favorites and size range on every device.')+`<div class="w"><form class="form" data-form="${re?'reset':up?'up':'in'}">${note}${mail}${re?'':field('Password','password','password',up?'new-password':'current-password',up?'minlength="6"':'')}<button class="do"${off}>${up?'Create account':re?'Send the link':'Sign in'}</button><p>${up||re?'<button type="button" class="txt" data-mode="in">Sign in instead</button>':'<button type="button" class="txt" data-mode="up">Create an account</button><button type="button" class="txt" data-mode="reset">Forgot password?</button>'}</p></form>
+ <p class="s">You don't need an account to use Sandbar. Your email is used only to sign in, and Google's Firebase stores it with your settings.</p></div>`}
+// The form is not redrawn on an error, so nothing typed is lost.
+const work=async(el,f)=>{if(busy)return;busy=true;el.disabled=true;const tell=m=>{const p=el.closest('.form');let q=p.querySelector('.msg');if(!q){q=document.createElement('p');q.setAttribute('role','status');p.prepend(q)}q.className='msg bad';q.textContent=m};
+ try{await f();busy=false;redraw()}catch(e){console.error(e);busy=false;el.disabled=false;if(lost(e))redraw();else tell(said(e))}};
+app.addEventListener('submit',e=>{const f=e.target.closest('[data-form]');if(!f)return;e.preventDefault();const k=f.dataset.form,email=f.email?.value.trim(),password=f.password?.value;
+ work(f.querySelector('.do'),async()=>{
+  if(k==='reset'){await auth('sendOobCode',{requestType:'PASSWORD_RESET',email}).catch(x=>{if(x.code!=='EMAIL_NOT_FOUND')throw x});mode='in';return say('If that email has an account, a reset link is on its way. Check your spam folder too.')}
+  if(k==='del'){const j=await auth('signInWithPassword',{email:A.email,password,returnSecureToken:true});hold(j);clearTimeout(timer);LS('unsent',null);await pushing?.catch(()=>{});await cloud({method:'DELETE'});await auth('delete',{idToken:j.idToken});drop();mode='in';return say('Your account was deleted.')}
+  hold(await auth(k==='up'?'signUp':'signInWithPassword',{email,password,returnSecureToken:true}),true);mode='in';say('');
+  try{await push()}catch(x){console.error(x);say('You are signed in, but your settings could not be saved yet. The app will try again next time you open it.',1)}})});
+app.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.mode){mode=b.dataset.mode;say('');redraw()}
+ // Signing out clears the settings here, so the next person on this device starts fresh. They stay in the account.
+ else if(b.dataset.out)work(b,async()=>{clearTimeout(timer);if(!b.dataset.force)try{if(A.merge||LS('unsent'))await push()}catch(x){b.dataset.force=1;b.textContent='Sign out without saving';throw x}const kept=!b.dataset.force;drop();Object.assign(S,{fav:[],lo:3.5,hi:8,sort:'best'});save();say(kept?'You are signed out. Your settings are saved in your account.':'You are signed out.')})});
+addEventListener('storage',e=>{if(e.key!=='surf-acct'||!FB.key)return;A=LS('acct');tok=null;Object.assign(S,LS('prefs'));redraw()});
+document.addEventListener('visibilitychange',()=>{if(!A)return;if(!document.hidden)sync();else if(LS('unsent')){clearTimeout(timer);push().catch(console.error)}});
+document.getElementById('acctab').hidden=!FB.key;
 const save=()=>LS('prefs',S),json=u=>fetch(u,{cache:'no-cache'}).then(r=>{if(!r.ok)throw Error(r.status);return r.json()});
 async function open(id){const r=REG.find(g=>g.id===id)||REG[0];D=await json(`data/${r.id}.json`);S.region=r.id;save()}
 const fail=()=>{app.innerHTML=hero(1,'<h1>The forecast could not be loaded</h1><p class="s" style="margin:8px 0 12px">Check your connection, then try again.</p><button class="pick" onclick="location.reload()">Try again</button>')};
-async function route(){camOn=new Set();const h=location.hash.slice(1),g=REG.find(g=>g.id===h||g.spots.some(s=>s.id===h));
+async function route(){camOn=new Set();const h=location.hash.slice(1);if(h!=='account'){say('');mode='in'}const g=REG.find(g=>g.id===h||g.spots.some(s=>s.id===h));
  try{if(g&&g.id!==D?.region)await open(g.id);else if(!D)await open(S.region);render(1);scrollTo(0,0)}catch(e){console.error(e);fail()}}
 addEventListener('hashchange',route);
 app.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
  if(d.go){if(d.at)day=+d.at;location.hash=d.go}else if(d.day){day=+d.day;const y=scrollY;render();scrollTo(0,y)}else if('cam'in d){camOn.add(+d.cam);const y=scrollY;render();scrollTo(0,y)}
- else if(d.fav){S.fav=S.fav.includes(d.fav)?S.fav.filter(x=>x!==d.fav):[...S.fav,d.fav];save();const y=scrollY;render();scrollTo(0,y)}});
-app.addEventListener('change',e=>{const t=e.target;if(t.id==='sort')S.sort=t.value;else if(t.id==='lo'||t.id==='hi'){S[t.id]=+t.value;if(S.lo>=S.hi){if(t.id==='lo')S.hi=[2,3,4,5,6,8,10,12,15,20].find(x=>x>S.lo);else S.lo=[10,8,6,5,4,3.5,3,2,1].find(x=>x<S.hi)}}else return;save();const y=scrollY;render();scrollTo(0,y)});
+ else if(d.fav){S.fav=S.fav.includes(d.fav)?S.fav.filter(x=>x!==d.fav):[...S.fav,d.fav];keep();const y=scrollY;render();scrollTo(0,y)}});
+app.addEventListener('change',e=>{const t=e.target;if(t.id==='sort')S.sort=t.value;else if(t.id==='lo'||t.id==='hi'){S[t.id]=+t.value;if(S.lo>=S.hi){if(t.id==='lo')S.hi=[2,3,4,5,6,8,10,12,15,20].find(x=>x>S.lo);else S.lo=[10,8,6,5,4,3.5,3,2,1].find(x=>x<S.hi)}}else return;keep();const y=scrollY;render();scrollTo(0,y)});
 app.addEventListener('input',e=>{if(e.target.id==='find')document.getElementById('found').innerHTML=found(e.target.value)});
-let seen=Date.now();document.addEventListener('visibilitychange',async()=>{if(document.hidden||!D||Date.now()-seen<9e5)return;seen=Date.now();try{REG=await json('data/regions.json');await open(D.region);const y=scrollY;render();scrollTo(0,y)}catch(e){console.error(e)}});
-json('data/regions.json').then(r=>{REG=r;return route()}).catch(e=>{console.error(e);fail()});
+let seen=Date.now();document.addEventListener('visibilitychange',async()=>{if(document.hidden||!D||Date.now()-seen<9e5)return;seen=Date.now();try{REG=await json('data/regions.json');await open(D.region);if(!typing())redraw()}catch(e){console.error(e)}});
+json('data/regions.json').then(r=>{REG=r;return route()}).then(sync).catch(e=>{console.error(e);fail()});
 }
 </script></body></html>
