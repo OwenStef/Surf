@@ -21,8 +21,9 @@ createServer(async (q, s) => {
     else if (region) { const body = await fresh(region); s.writeHead(200, json).end(body); }
     else if (path === '/' || path === '/index.html') s.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }).end(await readFile(new URL('./public/index.html', import.meta.url)));
     else if (path === '/icon.png') s.writeHead(200, { 'Content-Type': 'image/png' }).end(await readFile(new URL('./public/icon.png', import.meta.url)));
+    else if (path === '/manifest.webmanifest') s.writeHead(200, { 'Content-Type': 'application/manifest+json' }).end(await readFile(new URL('./public/manifest.webmanifest', import.meta.url)));
     else if (path === '/glance.html') s.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }).end(await readFile(new URL('./public/glance.html', import.meta.url)));
-    else if (path === '/widget-core.js' || path === '/scriptable.js') s.writeHead(200, { 'Content-Type': 'text/javascript; charset=utf-8' }).end(await readFile(new URL('./public' + path, import.meta.url)));
+    else if (path === '/sw.js' || path === '/widget-core.js' || path === '/scriptable.js') s.writeHead(200, { 'Content-Type': 'text/javascript; charset=utf-8' }).end(await readFile(new URL('./public' + path, import.meta.url)));
     else s.writeHead(404).end('Not found');
   } catch (e) { console.error(e); s.writeHead(502).end('Forecasts could not be loaded'); }
 }).listen(PORT, () => {
