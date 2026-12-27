@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Surf at a glance</title>
+<meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><link rel="icon" href="icon.png">
+<!-- A small card for Android apps that show a web page as a widget: glance.html?bay/muir-beach -->
+<style>
+*{box-sizing:border-box}html,body{margin:0;height:100%;background:#08425c}
+a{display:flex;flex-direction:column;gap:3.5vw;min-height:46vw;padding:4.5vw 5vw;color:#fff;text-decoration:none;font:4.2vw/1.2 system-ui,sans-serif;background:linear-gradient(#12749a,#08425c)}
+.top,.days{display:flex;justify-content:space-between;gap:4vw}.top>div:last-child{text-align:right}.soft{color:#e3f1f5}.big{font-size:9.5vw;font-weight:700;line-height:1.1;white-space:nowrap}.time{font-size:6vw;font-weight:700;color:#ffd15c;white-space:nowrap}
+.days div{text-align:center}.days b{display:block;font-size:5vw;white-space:nowrap}.on{color:#ffd15c}
+</style></head><body><a id="card" href="./">Loading the surf forecast</a>
+<script src="widget-core.js"></script>
+<script>
+const card=document.getElementById('card'),[region,spot]=decodeURIComponent(location.search.slice(1)).split('&')[0].split('/');
+const el=(to,tag,text,cls)=>{const x=document.createElement(tag);if(text!=null)x.textContent=text;if(cls)x.className=cls;to.append(x);return x};
+const load=()=>fetch(`data/${/^[a-z0-9-]+$/.test(region)?region:'none'}.json`,{cache:'no-cache'}).then(r=>{if(!r.ok)throw Error(r.status);return r.json()}).then(f=>{
+ const s=surfNow(f,spot,Date.now());if(!s)throw Error('No such spot');
+ card.replaceChildren();card.href='./#'+spot;document.title=s.name+' surf';
+ const top=el(card,'div',null,'top'),l=el(top,'div'),r=el(top,'div');
+ el(l,'div',s.name,'soft');el(l,'div',s.size,'big');el(r,'div',s.best?`${s.best.word} ${s.best.day}`:'Best time','soft');el(r,'div',s.best?s.best.time:'Not known','time');
+ el(card,'div',s.old||s.line,'soft');
+ const days=el(card,'div',null,'days'),high=Math.max(...s.days.map(d=>d.score??-1));
+ for(const d of s.days){const c=el(days,'div',null,d.score!=null&&d.score===high?'on':'');el(c,'b',d.size);el(c,'span',d.name)}
+}).catch(e=>{console.error(e);if(!card.querySelector('.top'))card.textContent='The surf forecast could not be loaded. Tap to open Sandbar.'});
+load();setInterval(load,18e5);
+</script></body></html>
