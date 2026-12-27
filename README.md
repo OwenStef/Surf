@@ -10,6 +10,7 @@ Compares 4 free wave models, 3 wind models, the US National Weather Service, NOA
 - **Live correction:** every hour, the surf at most California spots moves toward the latest Scripps (CDIP) nearshore nowcast, which is worked out from live wave buoys. The change fades over about two days. `NEAR` and `LIVE` in `tuning.mjs` hold the points and strength. In the region files, `hours.surf` is corrected and `hours.raw` is not, and the height record uses the uncorrected value.
 - **Your size range:** set on the Surf or Week screen and saved on the device. `hours.rest` is the wind and tide part of each hour's rating, and the page multiplies it by the size score.
 - **Accounts:** optional, using Firebase Authentication (email and password) and Firestore, both on the free Spark plan. The project's `apiKey` and `projectId` go in `FB` in `public/index.html`; they are public by design. `firestore.rules` is what keeps each person's settings private, and it must match the Rules tab in the Firebase console. While `FB` is empty, the Account tab is hidden. An account holds favorites, size range and sort order.
+- **Widget page:** `#widget`, linked at the bottom of every screen. Claude widgets can't be shared, so it gives people a request to paste into their own Claude app. That request describes the region files, so update `request()` in `public/index.html` if their fields change.
 - **Run it at home:** install Node 20 or newer, then `npm start`.
 - **Windy cams:** save a free Windy Webcams key as the Actions secret `WINDY_API_KEY`. It is used only during the refresh.
 
