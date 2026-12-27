@@ -17,4 +17,4 @@ Compares 4 free wave models, 3 wind models, the US National Weather Service, NOA
 
 Open-Meteo is free for non-commercial use, up to about 10,000 calls a day. A spot costs about 6 calls per refresh.
 
-The Bay Area refreshes every 3 hours, the rest of California every 6, and other coasts daily. That uses about 3,000 of the 10,000 calls.
+The Bay Area refreshes every 3 hours, the rest of California every 6, and other coasts every 3 days. That uses about 4,000 of the 10,000 calls. Alerts refresh hourly everywhere, and on the slower coasts so does the Weather Service surf forecast when it is over 12 hours old. Neither uses Open-Meteo.

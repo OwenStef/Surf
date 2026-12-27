@@ -282,6 +282,28 @@ export async function nearshore(region, log = () => {}) {
   return out;
 }
 
+// Weather Service surf zone forecasts for a region's spots: { spot id: { office, issued, periods } }. Days count from start, the forecast's local midnight.
+export async function surfZones(region, start, log = () => {}, now = Date.now()) {
+  const { tz, spots } = region, out = {}, today = Math.floor((wall(now, tz) - start) / DAY);
+  await pool([...new Set(spots.map(s => s.office))], 3, async o => {
+    try {
+      const l = await get('https://api.weather.gov/products/types/SRF/locations/' + o), p = await get('https://api.weather.gov/products/' + l['@graph'][0].id);
+      for (const s of spots.filter(x => x.office === o)) {
+        const periods = readSRF(p.productText, s.zone, s.faces, wall(Date.parse(p.issuanceTime), tz), start)?.filter(x => x.to >= today);
+        if (periods?.length) out[s.id] = { office: o, issued: p.issuanceTime, periods }; else log(`Surf zone forecast: nothing current for ${s.name}`);
+      }
+    } catch (e) { log(`Surf zone forecast ${o}: ${e.message}`); }
+  });
+  if (!Object.keys(out).length) throw new Error('no zone found');
+  return out;
+}
+
+// Active Weather Service alerts for a region's zones.
+export async function warnings(region) {
+  const zones = [...new Set(region.spots.map(s => s.alertZone))], j = await get('https://api.weather.gov/alerts/active?zone=' + zones.join());
+  return j.features.map(({ properties: p }) => ({ event: p.event, area: p.areaDesc, text: p.description, action: p.instruction, ends: p.ends || p.expires, zones: (p.geocode?.UGC || []).filter(z => zones.includes(z)) }));
+}
+
 export async function build(region, log = () => {}, now = Date.now()) {
   const { tz } = region, start = midnight(now, tz), sources = [];
   const attempt = async (id, name, by, url, fn) => {
@@ -331,24 +353,8 @@ export async function build(region, log = () => {}, now = Date.now()) {
     if (!Object.keys(n).length) throw new Error('no point answered');
     return n;
   });
-  const srf = attempt('srf', 'Surf zone forecast', 'National Weather Service', 'https://www.weather.gov/beach/', async () => {
-    const out = {};
-    await pool([...new Set(spots.map(s => s.office))], 3, async o => {
-      try {
-        const l = await get('https://api.weather.gov/products/types/SRF/locations/' + o), p = await get('https://api.weather.gov/products/' + l['@graph'][0].id);
-        for (const s of spots.filter(x => x.office === o)) {
-          const periods = readSRF(p.productText, s.zone, s.faces, wall(Date.parse(p.issuanceTime), tz), start)?.filter(x => x.to >= 0);
-          if (periods?.length) out[s.id] = { office: o, issued: p.issuanceTime, periods }; else log(`Surf zone forecast: nothing current for ${s.name}`);
-        }
-      } catch (e) { log(`Surf zone forecast ${o}: ${e.message}`); }
-    });
-    if (!Object.keys(out).length) throw new Error('no zone found');
-    return out;
-  });
-  const alerts = attempt('alerts', 'Weather alerts', 'National Weather Service', 'https://www.weather.gov/', async () => {
-    const zones = [...new Set(spots.map(s => s.alertZone))], j = await get('https://api.weather.gov/alerts/active?zone=' + zones.join());
-    return j.features.map(({ properties: p }) => ({ event: p.event, area: p.areaDesc, text: p.description, action: p.instruction, ends: p.ends || p.expires, zones: (p.geocode?.UGC || []).filter(z => zones.includes(z)) }));
-  });
+  const srf = attempt('srf', 'Surf zone forecast', 'National Weather Service', 'https://www.weather.gov/beach/', () => surfZones(region, start, log));
+  const alerts = attempt('alerts', 'Weather alerts', 'National Weather Service', 'https://www.weather.gov/', () => warnings(region));
   // Windy player links are asked for on every refresh. The key stays here and never reaches the page.
   const key = process.env.WINDY_API_KEY, windy = [...new Set(spots.flatMap(s => s.cams).filter(c => c.type === 'windy').map(c => c.ref))];
   const players = !windy.length ? null : attempt('windy', 'Windy webcams', 'Windy.com', 'https://www.windy.com/webcams', async () => {
@@ -388,7 +394,7 @@ export async function build(region, log = () => {}, now = Date.now()) {
   });
   const order = [...MODELS, ...WINDS].map(m => m.id).concat('srf', 'alerts', 'tides', 'buoys', 'nearshore', 'windy');
   sources.sort((x, y) => order.indexOf(x.id) - order.indexOf(y.id));
-  return correct({ sig: signature(region), every: region.every, region: region.id, name: region.name, tz, made: new Date(now).toISOString(), start: new Date(start).toISOString().slice(0, 10), models: MODELS.filter(m => W[m.id]).map(({ id, name }) => ({ id, name })), sources, spots: out, tides: C || {}, buoys: B || {}, alerts: N }, L || {}, now);
+  return correct({ sig: signature(region), every: region.every, region: region.id, name: region.name, tz, made: new Date(now).toISOString(), start: new Date(start).toISOString().slice(0, 10), models: MODELS.filter(m => W[m.id]).map(({ id, name }) => ({ id, name })), sources, spots: out, tides: C || {}, buoys: B || {}, alerts: N, checked: new Date(now).toISOString() }, L || {}, now);
 }
 
 // A region is refetched early when its spots, cams or this file's data shape change.
@@ -399,7 +405,7 @@ export const due = (region, old, now = Date.now()) => !old || old.sig !== signat
 // Small index for the Regions screen: each spot's surf for the next days and its cams' owner.
 export const summary = (region, data) => ({
   id: region.id, name: region.name, area: region.area, start: data?.start || null,
-  spots: region.spots.map(s => ({ id: s.id, name: s.name, lat: s.lat, lon: s.lon, days: data?.spots.find(x => x.id === s.id)?.days.slice(0, 5) || [] })),
+  spots: region.spots.map(s => ({ id: s.id, name: s.name, lat: s.lat, lon: s.lon, days: data?.spots.find(x => x.id === s.id)?.days.slice(0, 8) || [] })),
 });
 
 export { REGIONS };
